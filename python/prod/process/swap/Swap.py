@@ -33,7 +33,10 @@ class Swap():
 
             Swap token X for token Y (and vice verse)  
 
-            UniswapSwap().apply(lp, token_in, user_nm, amount)
+            UniswapSwap().apply(lp, token_in, user_nm, amount, sqrt_price_limit)
+
+            (sqrt_price_limit is optional and V3 only: the sqrtPriceX96 at which
+            the swap stops, filling less than amount if it gets there)
             
             BalancerSwap().apply(lp, token_in, token_out, user_nm, amount)
             
@@ -46,7 +49,7 @@ class Swap():
         """ 
 
         if type(lp).__name__ == 'UniswapExchange' or type(lp).__name__ == 'UniswapV3Exchange':
-            out = UniswapSwap().apply(lp, v1, v2, v3)
+            out = UniswapSwap().apply(lp, v1, v2, v3, v4)
         elif type(lp).__name__ == 'BalancerExchange':
             out = BalancerSwap(self.gvar).apply(lp, v1, v2, v3, v4)     
         elif type(lp).__name__ == 'StableswapExchange':
