@@ -163,7 +163,11 @@ class ImpermanentLossAgent:
         return current_position_value
 
     def check_condition(self, tkn, threshold):
-        """Check if TVL is below threshold."""
+        """Check if the position is worth less than threshold, in units of tkn.
+
+        This is a value, not a loss percentage; see get_impermanent_loss for
+        the latter.
+        """
         position_value = self.get_current_position_value(tkn)
         return position_value < threshold
 

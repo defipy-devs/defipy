@@ -44,6 +44,9 @@ Requires `uniswappy >= 1.7.10`, `stableswappy >= 1.1.1` and
   output token. The quote was right; the reserves moved the wrong way.
 - **`MaxDrop.apply`** no longer raises `AttributeError`.
 - **`Swap` on Uniswap V3** applies the optional price limit, which it dropped.
+- **`ImpermanentLossConfig.il_threshold`** is now documented as what
+  `ImpermanentLossAgent` compares it with, the position's value in tokens. The
+  comment called it a loss percentage. Behavior is unchanged.
 
 ## [2.2.3] — 2026-12-26
 
