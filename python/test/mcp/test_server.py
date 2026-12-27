@@ -18,6 +18,8 @@
 
 import asyncio
 import json
+import os
+import sys
 
 import pytest
 
@@ -276,3 +278,26 @@ def test_build_server_returns_server_instance():
     from mcp.server import Server
     server = srv._build_server()
     assert isinstance(server, Server)
+
+
+def test_server_starts_and_answers_over_stdio():
+    # Runs the script as an MCP client does: a separate process that must
+    # start, list its tools and answer a call.
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    async def session():
+        params = StdioServerParameters(command=sys.executable,
+                                       args=[srv.__file__])
+        with open(os.devnull, "w") as errlog:
+            async with stdio_client(params, errlog=errlog) as (read, write):
+                async with ClientSession(read, write) as client:
+                    await client.initialize()
+                    tools = (await client.list_tools()).tools
+                    result = await client.call_tool(
+                        "CheckPoolHealth", {"pool_id": "eth_dai_v2"})
+                    return tools, result
+
+    tools, result = _run(asyncio.wait_for(session(), timeout=60))
+    assert len(tools) == 10
+    assert json.loads(result.content[0].text)["version"] == "V2"
