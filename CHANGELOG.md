@@ -10,7 +10,7 @@ and the GitHub releases page.
 
 ---
 
-## [2.2.3] — Unreleased
+## [2.2.3] — 2026-12-26
 
 ### Fixed
 
