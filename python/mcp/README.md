@@ -157,6 +157,8 @@ Claude Code writes MCP stderr to `~/.claude/mcp-logs/defipy.log` (verify with yo
 
 **`ModuleNotFoundError: No module named 'mcp'`** — install the extra: `pip install defipy[mcp]`.
 
+**`AttributeError: 'Server' object has no attribute 'list_tools'`** — `mcp` 2.x is installed; the server needs 1.x. Run `pip install 'mcp>=1.27.0,<2'`, or upgrade to DeFiPy 2.2.3 or later.
+
 **Claude Desktop doesn't show tools** — check the developer console for MCP errors; most commonly a path typo in `claude_desktop_config.json`. Restart the app after every config edit.
 
 **Tool call returns "not compatible with pool"** — Claude picked an incompatible recipe. Either rephrase the question to make the protocol unambiguous, or tell Claude which pool recipe to use.

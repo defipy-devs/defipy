@@ -10,6 +10,17 @@ and the GitHub releases page.
 
 ---
 
+## [2.2.3] — Unreleased
+
+### Fixed
+
+- **MCP server crash on fresh installs.** The `[mcp]` and `[agentic]` extras
+  now require `mcp >= 1.27.0, < 2`. They previously had no upper bound, so new
+  installs picked up `mcp` 2.x, which removed the `Server.list_tools()` and
+  `Server.call_tool()` decorators the server uses, and
+  `python/mcp/defipy_mcp_server.py` failed on startup. Existing installs can be
+  repaired with `pip install 'mcp>=1.27.0,<2'`.
+
 ## [2.2.2] — 2026-06-22
 
 A backward-compatible patch: the Uniswap V2 State Twin now carries the pool's

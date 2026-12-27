@@ -4,6 +4,9 @@ with open('README.md') as f:
     long_description = f.read()
 
 setup(name='DeFiPy',
+      # 2.2.3: cap the mcp SDK at <2 in the [mcp] and [agentic] extras. mcp
+      # 2.x dropped the low-level Server decorators the MCP server uses, so
+      # a fresh install crashed on startup.
       # 2.2.2: V2 State Twin carries the pool's real LP totalSupply (was the
       # synthetic √(reserve0·reserve1)), correcting AnalyzePosition's absolute
       # outputs for live V2 twins. Backward compatible: V2PoolSnapshot
@@ -21,7 +24,7 @@ setup(name='DeFiPy',
       # for the Balancer/Curve read ABIs. The LiveProvider read path now
       # covers V2, V3, Balancer, and Stableswap. Phases 1-3 of
       # DEFIPY_V2_2_LIVEPROVIDER_SPEC.md all shipped.
-      version='2.2.2',
+      version='2.2.3',
       description='Python SDK for Agentic DeFi',
       long_description=long_description,
       long_description_content_type="text/markdown",
@@ -108,13 +111,16 @@ setup(name='DeFiPy',
           # [mcp]: for the MCP server demo at python/mcp/defipy_mcp_server.py.
           # Only needed by users connecting DeFiPy to Claude Desktop or
           # Claude Code. Not required for library usage. mcp-1.27.0 was
-          # the current release at v2.0 time of writing.
-          'mcp': ['mcp >= 1.27.0'],
+          # the current release at v2.0 time of writing. Capped below 2:
+          # mcp 2.x removed Server.list_tools() / Server.call_tool(), which
+          # the server registers its handlers with. Keep in sync with
+          # [agentic] below.
+          'mcp': ['mcp >= 1.27.0, < 2'],
           # [agentic]: full agentic-DeFi stack — chain reads + MCP server.
           # Composes [chain] and [mcp] for users building LLM-driven
           # systems against live chain state. The canonical install for
           # the "Python SDK for Agentic DeFi" use case. Equivalent to
           # `pip install defipy[chain,mcp]` but spelled with intent.
-          'agentic': ['web3scout >= 1.0.0', 'web3 >= 6.0, < 7.0', 'mcp >= 1.27.0'],
+          'agentic': ['web3scout >= 1.0.0', 'web3 >= 6.0, < 7.0', 'mcp >= 1.27.0, < 2'],
       },
       zip_safe=False)
