@@ -10,7 +10,7 @@ and the GitHub releases page.
 
 ---
 
-## [2.2.5] — Unreleased
+## [2.2.5] — 2026-12-26
 
 Corrects V3 withdrawals, single-token deposits and swaps when liquidity doesn't
 cover the full price range, and V3 fees. V2, Balancer and Stableswap are
