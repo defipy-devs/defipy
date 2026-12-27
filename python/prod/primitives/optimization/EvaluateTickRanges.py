@@ -298,7 +298,7 @@ class EvaluateTickRanges:
         # L_cand_unit = efficiency × L_fullrange_unit
         # We substitute pool's current L for L_active (see class docstring
         # scope note) and fix L_fullrange_unit = 1.0 as the reference.
-        L_active = lp.get_liquidity()
+        L_active = lp.get_active_liquidity()
         L_cand_unit = capital_efficiency  # unit capital × efficiency
         if L_active + L_cand_unit > 0:
             fee_capture_pct = L_cand_unit / (L_active + L_cand_unit)
