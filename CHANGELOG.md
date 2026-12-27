@@ -10,6 +10,31 @@ and the GitHub releases page.
 
 ---
 
+## [2.2.5] — Unreleased
+
+Corrects V3 withdrawals, single-token deposits and swaps when liquidity doesn't
+cover the full price range. V2, Balancer, Stableswap and V3 pools with one
+full-range position are unaffected. Requires `uniswappy >= 1.7.11`.
+
+### Fixed
+
+- **`RemoveLiquidity` on V3** takes out the amount asked for on any range. On a
+  9-11 range at a price of 10, asking for 10 ETH took out 0.47. Asking for a
+  token that the position doesn't hold, or for more than it holds, now raises
+  `ValueError` and changes nothing.
+- **`SwapDeposit` on V3** works on ranges that aren't centred on the price. It
+  could take in many times the amount given: 783 ETH for 10 on a 9.95-20 range.
+- **`SwapDeposit` and `WithdrawSwap` on V3** return the amount deposited or
+  withdrawn. On a 9-11 range they returned about ten times that amount.
+- **V3 pools with positions on different ranges** trade only against the
+  liquidity in range at the current price. Swaps, quotes and virtual reserves
+  counted every position. `lp.get_active_liquidity()` returns the liquidity in
+  range; `lp.get_liquidity()` still returns the total.
+- **`EvaluateTickRanges.fee_capture_pct`** is a share of the liquidity in range,
+  not of all liquidity.
+- **`CorrectReserves`** stops after five failed attempts, where it could retry
+  forever, and raises `ValueError` for a V3 price beyond the pool's liquidity.
+
 ## [2.2.4] — 2026-12-26
 
 Corrects several results. Numbers from the primitives below will differ from
