@@ -13,8 +13,8 @@ and the GitHub releases page.
 ## [2.2.5] — Unreleased
 
 Corrects V3 withdrawals, single-token deposits and swaps when liquidity doesn't
-cover the full price range. V2, Balancer, Stableswap and V3 pools with one
-full-range position are unaffected. Requires `uniswappy >= 1.7.11`.
+cover the full price range, and V3 fees. V2, Balancer and Stableswap are
+unaffected. Requires `uniswappy >= 1.7.11`.
 
 ### Fixed
 
@@ -32,6 +32,14 @@ full-range position are unaffected. Requires `uniswappy >= 1.7.11`.
   range; `lp.get_liquidity()` still returns the total.
 - **`EvaluateTickRanges.fee_capture_pct`** is a share of the liquidity in range,
   not of all liquidity.
+- **`CheckPoolHealth.total_fee0` and `total_fee1` on V3** were 10^18 times too
+  small, and so was `CompareFeeTiers.observed_fee_yield`. The totals now also
+  stay the same when liquidity is added or withdrawn.
+- **V3 quotes** use the pool's own fee, where they assumed 0.3% on every tier.
+  This changes `LPQuote`, `CalculateSlippage`, `DetectMEV`, `SwapDeposit` and
+  `WithdrawSwap` on tiers other than 0.3%.
+- **Collecting V3 fees** (`lp.collect`) takes the tokens out of the pool. It
+  added them.
 - **`CorrectReserves`** stops after five failed attempts, where it could retry
   forever, and raises `ValueError` for a V3 price beyond the pool's liquidity.
 

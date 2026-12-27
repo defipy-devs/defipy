@@ -25,6 +25,7 @@ from uniswappy.cpt.factory import UniswapFactory
 from uniswappy.utils.data import UniswapExchangeData
 from uniswappy.process.join import Join
 
+from python.prod.primitives.execution import CalculateSlippage
 from python.prod.primitives.optimization import EvaluateTickRanges
 from python.prod.process.deposit import SwapDeposit
 from python.prod.process.liquidity import AddLiquidity, RemoveLiquidity
@@ -86,3 +87,14 @@ def test_fee_share_ignores_liquidity_out_of_range():
     before = share()
     AddLiquidity().apply(lp, eth, "other", 500, 27000, 30000)
     assert share() == before
+
+
+@pytest.mark.parametrize("fee, spacing", [(500, 10), (3000, 60), (10000, 200)])
+def test_slippage_uses_the_pool_fee(fee, spacing):
+    eth, dai = ERC20("ETH", "0x09"), ERC20("DAI", "0x111")
+    lp = UniswapFactory("factory", "0x2").deploy(UniswapExchangeData(
+        tkn0 = eth, tkn1 = dai, symbol = "LP", address = "0x011",
+        version = "V3", tick_spacing = spacing, fee = fee))
+    Join().apply(lp, USER, 1000, 10000, -600000, 600000)
+    result = CalculateSlippage().apply(lp, eth, 1e-3, -600000, 600000)
+    assert result.slippage_pct == pytest.approx(fee / 1e6, abs = 2e-6)
