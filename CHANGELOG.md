@@ -10,7 +10,7 @@ and the GitHub releases page.
 
 ---
 
-## [2.2.4] — Unreleased
+## [2.2.4] — 2026-12-26
 
 Corrects several results. Numbers from the primitives below will differ from
 2.2.3 for V3 positions that aren't full range and for all Stableswap positions.
