@@ -265,6 +265,13 @@ class TestCompareFeeTiersFeeYield(unittest.TestCase):
             result.ranking_by_observed_fee_yield, ["active", "quiet"]
         )
 
+    def test_yield_is_fees_over_tvl(self):
+        # 10 ETH in at 1%, on a pool worth 2,000 ETH
+        lp, eth, _, amt, l, u = _build_v3_pool_at_fee(10000, "q1")
+        Swap().apply(lp, eth, USER, 10.0)
+        tier = CompareFeeTiers().apply([_candidate(lp, amt, l, u)]).tiers[0]
+        self.assertAlmostEqual(tier.observed_fee_yield, 0.1/2000, delta = 1e-6)
+
     def test_notes_call_out_none_yield(self):
         lp, _, _, amt, l, u = _build_v3_pool_at_fee(3000, "n1")
         result = CompareFeeTiers().apply([

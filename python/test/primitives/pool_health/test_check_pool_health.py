@@ -190,6 +190,14 @@ class TestCheckPoolHealthV3(unittest.TestCase):
         result = CheckPoolHealth().apply(self.setup.lp)
         self.assertIsInstance(result, PoolHealth)
 
+    def test_v3_fees_are_the_fee_on_the_amounts_swapped(self):
+        lp = self.setup.lp
+        Swap().apply(lp, self.setup.eth, USER, 100)
+        Swap().apply(lp, self.setup.dai, USER, 5000)
+        result = CheckPoolHealth().apply(lp)
+        self.assertAlmostEqual(result.total_fee0, 100*0.003, places = 9)
+        self.assertAlmostEqual(result.total_fee1, 5000*0.003, places = 9)
+
     def test_v3_version_reported(self):
         result = CheckPoolHealth().apply(self.setup.lp)
         self.assertEqual(result.version, "V3")
