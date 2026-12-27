@@ -20,7 +20,11 @@ import math
 
 from uniswappy.analytics.risk import UniswapImpLoss
 from uniswappy.utils.data import UniswapExchangeData
+from uniswappy.utils.tools.v3 import TickMath
 from ...utils.data import BreakEvenAlphas
+
+
+_Q96 = 2 ** 96
 
 
 class FindBreakEvenPrice:
@@ -50,11 +54,21 @@ class FindBreakEvenPrice:
             alpha_down = 1 / (1 + sqrt(f))²      always exists for f > 0
             alpha_up   = 1 / (1 − sqrt(f))²      exists only for f < 1
 
-        For V3, IL picks up a range-scale factor k = sqrt(r)/(sqrt(r)−1),
-        and f is replaced by f/k throughout. Same closed form, scaled.
+        On V3 the loss in token0 at a price inside the range is the same
+        as for V2 at equal liquidity, so f is fee_income over the token0 of
+        a full-range position with that liquidity, x_tkn_init · k where
+        k = sqrt(P_b) / (sqrt(P_b) − sqrt(P)). If the resulting price is
+        outside the range [P_a, P_b], where the position is all one token,
+        with s, a, b the square roots of the current price and the edges
+        and L the liquidity:
 
-        Upside-hedged case. When accumulated fees reach f ≥ 1 (V2) or
-        f/k ≥ 1 (V3), the upside break-even equation has no finite
+            P_down = L·(s − a) / (fee_income + L·(1/a − 1/s))
+            P_up   = L·(b − s) / (x_tkn_init − fee_income)
+
+        The current price must be inside the range.
+
+        Upside-hedged case. When accumulated fees reach x_tkn_init
+        (f ≥ 1 on V2), the upside break-even equation has no finite
         solution — fees have grown large enough that no finite upward
         price move can make IL exceed them. In this case the dataclass
         reports break_even_alpha_up = None and upside_hedged = True.
@@ -103,7 +117,8 @@ class FindBreakEvenPrice:
             Raises
             ------
             ValueError
-                If lp_init_amt <= 0 or fee_income < 0.
+                If lp_init_amt <= 0, fee_income < 0, or a V3 pool's
+                price is not inside the position's range.
         """
 
         if lp_init_amt <= 0:
@@ -118,23 +133,30 @@ class FindBreakEvenPrice:
             )
 
         # UniswapImpLoss gives us x_tkn_init (paper-share of x at entry)
-        # — the denominator for normalizing fees — and calc_price_range
-        # for the V3 scale factor.
+        # — the denominator for normalizing fees.
         il = UniswapImpLoss(lp, lp_init_amt, lwr_tick, upr_tick)
         x_tkn_init = il.x_tkn_init
+        is_v3 = lp.version != UniswapExchangeData.VERSION_V2
+
+        if is_v3:
+            a = TickMath.getSqrtRatioAtTick(lwr_tick) / _Q96
+            b = TickMath.getSqrtRatioAtTick(upr_tick) / _Q96
+            s = lp.slot0.sqrtPriceX96 / _Q96
+            if not (a < s < b):
+                raise ValueError(
+                    "FindBreakEvenPrice: current price {:.6g} is not inside "
+                    "the range [{:.6g}, {:.6g}]; the position holds one "
+                    "token there and has no pair of break-even prices "
+                    "around it.".format(s**2, a**2, b**2)
+                )
 
         # f = fee_income / x_tkn_init (dimensionless accumulation ratio).
         # This is the reported fee_to_entry_ratio.
         f_raw = fee_income / x_tkn_init
 
-        # For V3, divide by the range-scale factor k = sqrt(r)/(sqrt(r)−1).
-        # The rest of the math is identical to V2.
-        if lp.version == UniswapExchangeData.VERSION_V2:
-            f_scaled = f_raw
-        else:
-            r = il.calc_price_range(lwr_tick, upr_tick)
-            k = math.sqrt(r) / (math.sqrt(r) - 1.0)
-            f_scaled = f_raw / k
+        # For V3, normalize by the token0 a full-range position with the same
+        # liquidity would hold. The in-range math is then identical to V2.
+        f_scaled = f_raw if not is_v3 else f_raw * (b - s) / b
 
         # Degenerate case: zero fees → both alphas = 1 (entry).
         if f_scaled == 0.0:
@@ -155,12 +177,20 @@ class FindBreakEvenPrice:
         # Downside break-even: always exists for f > 0.
         alpha_down = 1.0 / ((1.0 + sqrt_f) ** 2)
 
-        # Upside break-even: exists only when sqrt_f < 1, i.e., f < 1.
-        upside_hedged = sqrt_f >= 1.0
+        # Upside break-even: exists only while fees are below x_tkn_init.
+        upside_hedged = f_raw >= 1.0
         if upside_hedged:
             alpha_up = None
-        else:
+        elif not is_v3 or sqrt_f <= 1.0 - s / b:
             alpha_up = 1.0 / ((1.0 - sqrt_f) ** 2)
+        else:
+            alpha_up = (lp_init_amt * (b - s)
+                        / (x_tkn_init - fee_income)) / s**2
+
+        # Past the lower edge the V3 position is all token0.
+        if is_v3 and alpha_down * s**2 < a**2:
+            alpha_down = (lp_init_amt * (s - a)
+                          / (fee_income + lp_init_amt * (1/a - 1/s))) / s**2
 
         # Convert alphas to absolute prices. Alpha is defined against
         # current price (matching AnalyzePosition's convention when

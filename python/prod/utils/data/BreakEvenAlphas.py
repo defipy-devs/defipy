@@ -74,10 +74,12 @@ class BreakEvenAlphas:
         alpha_down = 1 / (1 + sqrt(f))²        always exists for f > 0
         alpha_up   = 1 / (1 − sqrt(f))²        exists only for f < 1
 
-    For V3, the IL formula gains a scale factor k = sqrt(r)/(sqrt(r)−1)
-    where r = calc_price_range(lwr_tick, upr_tick). The equation
-    becomes f·alpha = k·(1 − sqrt(alpha))², so f is replaced by f/k
-    throughout. The V3 upside-hedge threshold shifts accordingly.
+    For V3, x₀ is replaced by the token0 of a full-range position with
+    the same liquidity, which gives the same two formulas while the
+    resulting price is inside the range. Past an edge the position is
+    all one token and the break-even price is linear in the fees; see
+    FindBreakEvenPrice. upside_hedged is f >= 1 with the position's own
+    x₀ on both versions.
     """
 
     break_even_alpha_down: Optional[float]

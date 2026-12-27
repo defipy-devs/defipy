@@ -73,39 +73,36 @@ def _build_pool(ampl, n_assets = 2):
 
 # ─── Closed-form reference implementation for test oracles ──────────────────
 
-def _reference_il(A, delta, max_iter = 50, tol = 1e-9,
-                  epsilon_max = 0.95):
-    """Closed-form IL for a 2-asset stableswap at given A, δ.
+def _pool_il(A, depeg):
+    """IL at a depeg, read off the pool's own swap math.
 
-    Mirrors the derivation in AssessDepegRisk. Returns il_pct if
-    reachable, None otherwise. Used as an independent oracle — same
-    math, separate implementation in the test file, so a bug in the
-    primitive's implementation shows up as a test mismatch.
+    Finds, by bisection, the fee-free USDC trade that brings the pool's
+    price to 1 - depeg, then compares the balances with the entry amounts
+    at that price.
     """
-    epsilon = delta * (A + 1) / (2 - delta)
-    for _ in range(max_iter):
-        if abs(epsilon) >= epsilon_max:
-            return None
-        alpha = A * (1 - epsilon**2)**2
-        new_eps = delta * (alpha + 1) / (2 - delta)
-        if abs(new_eps - epsilon) < tol:
-            epsilon = new_eps
-            break
-        epsilon = new_eps
-    if abs(epsilon) >= epsilon_max:
-        return None
+    def trade(amt_in):
+        lp, _, _ = _build_pool(A)
+        pool = lp.math_pool
+        x0, y0 = pool.balances[0] / 1e6, pool.balances[1] / 1e18
+        pool.fee = 0
+        pool.exchange(0, 1, int(amt_in * 1e6))
+        x, y = pool.balances[0] / 1e6, pool.balances[1] / 1e18
+        price = pool.dydx(0, 1)
+        hold = x0 * price + y0
+        return price, (x * price + y - hold) / hold
 
-    u = epsilon**2 / ((4*A + 2) * (1 - epsilon**2))
-    S_over_D = 1 + u
-    v_lp = S_over_D * (1 - delta * (1 + epsilon) / 2)
-    v_hold = 1 - delta / 2
-    return (v_lp - v_hold) / v_hold
+    lo, hi = 1.0, 50000.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if trade(mid)[0] > 1 - depeg else (lo, mid)
+    return trade(hi)[1]
 
 
 # ─── N=2 USDC/DAI at A=200 (high amplification) ─────────────────────────────
 
 class TestAssessDepegRiskHighA(unittest.TestCase):
-    """High-A (A=200) — small depegs are unreachable, large depegs reachable."""
+    """High-A (A=200) — depegs need far larger trades than at low A, and the
+    largest ones are unreachable."""
 
     def setUp(self):
         self.lp, (self.usdc, self.dai), self.lp_init_amt = _build_pool(200)
@@ -139,11 +136,11 @@ class TestAssessDepegRiskHighA(unittest.TestCase):
 
     # ─── Reachability at high A ─────────────────────────────────────────────
 
-    def test_small_depegs_unreachable_at_high_A(self):
-        # At A=200, δ=0.02 requires ε ≈ 2 (impossible). The primitive
-        # should flag these as unreachable (il_pct = None).
+    def test_large_depeg_unreachable_at_high_A(self):
+        # At A=200, δ=0.50 requires |ε| > 0.95. The primitive should flag
+        # it as unreachable (il_pct = None).
         result = AssessDepegRisk().apply(
-            self.lp, self.lp_init_amt, self.usdc, depeg_levels = [0.02],
+            self.lp, self.lp_init_amt, self.usdc, depeg_levels = [0.50],
         )
         self.assertIsNone(result.scenarios[0].il_pct)
         self.assertIsNone(result.scenarios[0].lp_value_at_depeg)
@@ -153,9 +150,17 @@ class TestAssessDepegRiskHighA(unittest.TestCase):
         # V2 has no reachability limit; its IL should still be reported
         # so callers see the benchmark even in the unreachable regime.
         result = AssessDepegRisk().apply(
-            self.lp, self.lp_init_amt, self.usdc, depeg_levels = [0.02],
+            self.lp, self.lp_init_amt, self.usdc, depeg_levels = [0.50],
         )
         self.assertIsNotNone(result.scenarios[0].v2_il_comparison)
+
+    def test_il_matches_pool_at_high_A(self):
+        levels = [0.02, 0.10]
+        result = AssessDepegRisk().apply(
+            self.lp, self.lp_init_amt, self.usdc, depeg_levels = levels,
+        )
+        for s, d in zip(result.scenarios, levels):
+            self.assertAlmostEqual(s.il_pct, _pool_il(200, d), places = 6)
 
     # ─── Current peg deviation ──────────────────────────────────────────────
 
@@ -244,40 +249,18 @@ class TestAssessDepegRiskHighA(unittest.TestCase):
 # ─── N=2 USDC/DAI at A=10 (low amplification) ───────────────────────────────
 
 class TestAssessDepegRiskLowA(unittest.TestCase):
-    """Low-A (A=10) — small-to-moderate depegs are reachable with
-    closed-form computable IL values."""
+    """Low-A (A=10) — all the default depeg levels are reachable."""
 
     def setUp(self):
         self.lp, (self.usdc, self.dai), self.lp_init_amt = _build_pool(10)
 
-    # ─── IL matches independent closed-form reference ──────────────────────
+    # ─── IL matches the pool's own swap math ───────────────────────────────
 
-    def test_il_matches_reference_at_small_depeg(self):
-        # At A=10, δ=0.05, the hand-computed IL is ~-0.48%. The
-        # primitive and the test-file reference impl should agree
-        # tightly — they encode the same derivation in different code.
-        result = AssessDepegRisk().apply(
-            self.lp, self.lp_init_amt, self.usdc, depeg_levels = [0.05],
-        )
-        s = result.scenarios[0]
-        ref = _reference_il(A = 10, delta = 0.05)
-        self.assertIsNotNone(s.il_pct)
-        self.assertIsNotNone(ref)
-        self.assertAlmostEqual(s.il_pct, ref, places = 8)
-
-    def test_il_matches_reference_across_range(self):
-        # Spot-check the reachable band across the default depeg levels.
-        levels = [0.02, 0.05, 0.10]
-        result = AssessDepegRisk().apply(
-            self.lp, self.lp_init_amt, self.usdc, depeg_levels = levels,
-        )
-        for s, d in zip(result.scenarios, levels):
-            ref = _reference_il(A = 10, delta = d)
-            if ref is None:
-                self.assertIsNone(s.il_pct)
-            else:
-                self.assertIsNotNone(s.il_pct)
-                self.assertAlmostEqual(s.il_pct, ref, places = 8)
+    def test_il_matches_pool_across_default_levels(self):
+        result = AssessDepegRisk().apply(self.lp, self.lp_init_amt, self.usdc)
+        for s in result.scenarios:
+            self.assertAlmostEqual(
+                s.il_pct, _pool_il(10, s.depeg_pct), places = 6)
 
     # ─── Physical properties ────────────────────────────────────────────────
 

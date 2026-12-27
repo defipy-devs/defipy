@@ -36,8 +36,7 @@ class AssessDepegRisk:
     """ Stableswap depeg-risk quantification primitive — analytical.
 
         For a stableswap LP position, computes impermanent loss at a
-        set of depeg magnitudes using the closed-form expansion of the
-        stableswap invariant (now lifted into
+        set of depeg magnitudes using the stableswap invariant (lifted into
         stableswappy.analytics.risk.StableswapImpLoss). Optionally
         contrasts each scenario against what a constant-product V2 pool
         would have produced at the same price deviation.
@@ -48,7 +47,7 @@ class AssessDepegRisk:
         Composition over duplication.
         -----------------------------
         In earlier versions of this primitive the IL math was inlined
-        here. As of the 1.2.0 work the closed-form machinery lives in
+        here. As of the 1.2.0 work it lives in
         its natural home at stableswappy.analytics.risk.StableswapImpLoss,
         symmetric with BalancerImpLoss and UniswapImpLoss. This
         primitive now composes that helper rather than duplicating the

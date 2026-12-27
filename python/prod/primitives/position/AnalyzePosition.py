@@ -112,22 +112,26 @@ class AnalyzePosition:
         net_pnl = current_value - hold_value
         il_with_fees = net_pnl / hold_value if hold_value > 0 else 0.0
 
-        # Pure-price IL using the classic 2*sqrt(alpha)/(1+alpha) - 1 formula.
-        # alpha is the ratio of current price to entry price, both expressed
-        # as "price of x in y terms". UniswapImpLoss.calc_iloss() is a pure
-        # function that takes alpha and returns iloss.
-        initial_price_x_in_y = (
-            entry_y_amt / entry_x_amt if entry_x_amt > 0 else 0.0
-        )
+        # Pure-price IL. alpha is the ratio of current price to entry price,
+        # both expressed as "price of x in y terms". On V2 the entry price is
+        # the deposit ratio. On V3 the deposit ratio also depends on where
+        # the price sat in the range, so the entry price is solved from it.
         current_price_x_in_y = lp.get_price(x_tkn)
 
-        if initial_price_x_in_y > 0:
-            alpha = current_price_x_in_y / initial_price_x_in_y
-            if lp.version == UniswapExchangeData.VERSION_V2:
+        if lp.version == UniswapExchangeData.VERSION_V2:
+            if entry_x_amt > 0 and entry_y_amt > 0:
+                alpha = current_price_x_in_y / (entry_y_amt / entry_x_amt)
                 il_raw = il.calc_iloss(alpha)
             else:
-                r = il.calc_price_range(lwr_tick, upr_tick)
-                il_raw = il.calc_iloss(alpha, r)
+                il_raw = 0.0
+        elif entry_x_amt > 0 or entry_y_amt > 0:
+            entry_price = il.calc_entry_price(
+                entry_x_amt, entry_y_amt, lwr_tick, upr_tick,
+            )
+            alpha = current_price_x_in_y / entry_price
+            il_raw = il.calc_iloss_range(
+                alpha, lwr_tick, upr_tick, entry_price,
+            )
         else:
             il_raw = 0.0
 

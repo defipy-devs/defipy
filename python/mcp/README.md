@@ -120,7 +120,7 @@ Full schemas: `python -c "from defipy.tools import get_schemas; import json; pri
 | `eth_dai_balancer_50_50` | Balancer 2-asset | 1000 ETH / 100000 DAI, 50/50 |
 | `usdc_dai_stableswap_A10` | Stableswap 2-asset | 100000 USDC / 100000 DAI, A=10 |
 
-Each tool is restricted to the recipes it's compatible with (e.g., `AnalyzeBalancerPosition` only accepts `eth_dai_balancer_50_50`). Incompatible combinations return a structured error.
+Each tool is restricted to the recipes it's compatible with (e.g., `AnalyzeBalancerPosition` only accepts `eth_dai_balancer_50_50`). Incompatible combinations, unknown tokens and invalid arguments come back as a tool result with `isError: true` and a message the model can act on.
 
 ---
 

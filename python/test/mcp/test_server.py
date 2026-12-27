@@ -156,6 +156,40 @@ def test_call_tool_unknown_token_returns_error():
     assert "NOTATOKEN" in result[0].text
 
 
+def _call_through_server(name, arguments):
+    """Send a CallToolRequest through the registered handler, as a client's
+    call would be."""
+    from mcp.types import CallToolRequest, CallToolRequestParams
+    handler = srv._build_server().request_handlers[CallToolRequest]
+    request = CallToolRequest(
+        method="tools/call",
+        params=CallToolRequestParams(name=name, arguments=arguments),
+    )
+    return _run(handler(request)).root
+
+
+@pytest.mark.parametrize("name, arguments, message", [
+    ("BogusTool", {"pool_id": "eth_dai_v2"}, "Unknown tool"),
+    ("CalculateSlippage",
+     {"pool_id": "eth_dai_v2", "token_in_name": "NOPE", "amount_in": 1.0},
+     "NOPE"),
+    ("SimulatePriceMove",
+     {"pool_id": "eth_dai_v2", "price_change_pct": -5.0,
+      "position_size_lp": 1.0},
+     "price_change_pct"),
+])
+def test_failed_call_sets_is_error(name, arguments, message):
+    result = _call_through_server(name, arguments)
+    assert result.isError is True
+    assert message in result.content[0].text
+
+
+def test_successful_call_does_not_set_is_error():
+    result = _call_through_server("CheckPoolHealth", {"pool_id": "eth_dai_v2"})
+    assert not result.isError
+    assert json.loads(result.content[0].text)["version"] == "V2"
+
+
 def test_call_tool_strips_pool_id_from_primitive_args():
     # Implicit check: if pool_id were forwarded, AnalyzePosition would
     # raise because 'pool_id' isn't a .apply() parameter.

@@ -24,7 +24,6 @@ import pytest
 from uniswappy.erc import ERC20
 from uniswappy.cpt.factory import UniswapFactory
 from uniswappy.utils.data import UniswapExchangeData
-from uniswappy.utils.tools.v3 import TickMath
 
 from python.prod.utils.data import (
     TickRangeCandidate,
@@ -133,20 +132,32 @@ class TestEvaluateTickRangesCapitalEfficiency(unittest.TestCase):
         self.assertGreater(narrow.capital_efficiency,
                            wide.capital_efficiency)
 
-    def test_matches_closed_form(self):
-        # efficiency = 1 / (1 - sqrt(Pa/Pb))
+    def test_matches_value_of_equal_liquidity(self):
+        # Value of the same liquidity spread over the full range, divided
+        # by its value in the candidate range. Centred and off-centre.
         ct = self.setup.lp.slot0.tick
         lwr, upr = _centered_range(ct, V3_TICK_SPACING, 10)
+        cands = [
+            _candidate(lwr, upr),
+            _candidate(lwr - 20 * V3_TICK_SPACING, upr),
+            _candidate(lwr, upr + 20 * V3_TICK_SPACING),
+        ]
+        result = EvaluateTickRanges().apply(self.setup.lp, cands)
+        p = self.setup.lp.slot0.sqrtPriceX96 ** 2 / 2 ** 192
+        for c, m in zip(cands, result.ranges):
+            x = p ** -0.5 - 1.0001 ** (-c.upr_tick / 2)
+            y = p ** 0.5 - 1.0001 ** (c.lwr_tick / 2)
+            expected = 2 * math.sqrt(p) / (x * p + y)
+            self.assertAlmostEqual(m.capital_efficiency, expected, places = 6)
+
+    def test_centred_range_matches_whitepaper(self):
+        # 1 / (1 - (Pa/Pb)^(1/4)), about 20 for a 90-110 range at 100.
         result = EvaluateTickRanges().apply(
-            self.setup.lp, [_candidate(lwr, upr, name = "c")],
+            self.setup.lp, [_candidate(45060, 47040)],
         )
-        Q96 = 2 ** 96
-        pa = (TickMath.getSqrtRatioAtTick(lwr) / Q96) ** 2
-        pb = (TickMath.getSqrtRatioAtTick(upr) / Q96) ** 2
-        expected = 1.0 / (1.0 - math.sqrt(pa / pb))
+        expected = 1 / (1 - 1.0001 ** (-(47040 - 45060) / 4))
         self.assertAlmostEqual(
-            result.ranges[0].capital_efficiency, expected, places = 6,
-        )
+            result.ranges[0].capital_efficiency / expected, 1.0, places = 3)
 
     def test_capital_efficiency_above_one(self):
         # Any bounded range is strictly more capital-efficient than
@@ -170,10 +181,7 @@ class TestEvaluateTickRangesILExposure(unittest.TestCase):
         self.setup = v3_setup
 
     def test_wider_range_lower_il_exposure(self):
-        # At the same price shock, a narrower range has amplified IL
-        # (the scale factor in UniswapImpLoss's range-aware formula
-        # multiplies the classic IL by sqrt(r)/(sqrt(r)-1), which
-        # grows as the range narrows).
+        # At the same price shock, a narrower range has amplified IL.
         ct = self.setup.lp.slot0.tick
         lwr_w, upr_w = _centered_range(ct, V3_TICK_SPACING, 30)
         lwr_n, upr_n = _centered_range(ct, V3_TICK_SPACING, 3)

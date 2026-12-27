@@ -40,12 +40,11 @@ class RangeMetrics:
         upr_tick : int
             Upper tick of the range (echo).
         capital_efficiency : float
-            Closed-form V3 capital efficiency vs full-range:
-            1 / (1 - sqrt(Pa/Pb)). Unitless. Full-range = 1.0;
-            narrow ranges grow to large multiples (a ±1% range at
-            reasonable precision gives ~200x). Independent of where
-            the pool currently sits within the range — a property
-            of range width alone.
+            Liquidity per unit of capital relative to full range:
+            2 / (2 - sqrt(Pa/P) - sqrt(P/Pb)). Unitless. Full-range
+            = 1.0; narrow ranges grow to large multiples (a ±1% range
+            gives ~200x). For a range centred on the current price P
+            it equals 1 / (1 - (Pa/Pb)^(1/4)).
         il_exposure : float
             Mean absolute IL at the primitive's configured
             symmetric price shock (default ±10%). Computed via the

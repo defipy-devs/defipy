@@ -362,8 +362,8 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
         description=(
             "Quantify a 2-asset Curve-style Stableswap LP position's exposure "
             "to a stablecoin depeg. Computes IL at multiple depeg levels "
-            "(default 2%, 5%, 10%, 20%, 50%) via the closed-form "
-            "stableswap-invariant expansion, with an optional V2 "
+            "(default 2%, 5%, 10%, 20%, 50%) from the "
+            "stableswap invariant, with an optional V2 "
             "constant-product benchmark at each level. Some depeg levels "
             "are physically unreachable at high A — unreachable scenarios "
             "return null on il_pct, lp_value_at_depeg, and "

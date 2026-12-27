@@ -26,8 +26,7 @@ class DepegScenario:
 
     Produced by AssessDepegRisk, one per entry in its depeg_levels input.
     Each scenario reports the LP position's IL at a given internal-price
-    depeg, derived from a closed-form expansion of the stableswap
-    invariant.
+    depeg, derived from the stableswap invariant.
 
     Attributes
     ----------
@@ -61,10 +60,10 @@ class DepegScenario:
     value via the invariant.
 
     Reachability. For high amplification coefficients, small depegs
-    require large composition shifts — at A=200, reaching 20% depeg
-    requires ε ≈ 0.9 (very drained pool), and reaching 2% depeg is
-    actually unreachable in the closed-form expansion (it asks for
-    |ε| > 1). When that happens, the scenario fields that depend on
+    require large composition shifts — at A=200, a 2% depeg needs
+    ε ≈ 0.66 and a 20% depeg ε ≈ 0.90. Past ε = 0.95 the pool is all
+    but drained and the depeg is reported as unreachable (from about
+    48% at A=200, 9% at A=2000). The scenario fields that depend on
     the pool state are set to None and only v2_il_comparison is
     populated. This lets callers see the V2 benchmark even when the
     stableswap case is out of envelope.
@@ -91,8 +90,7 @@ class DepegRiskAssessment:
 
     Produced by AssessDepegRisk. Quantifies what happens to the LP
     position as one asset in the basket depegs to a given set of
-    magnitudes, via a closed-form expansion of the stableswap
-    invariant. The primitive is stableswap-specific and currently
+    magnitudes, via the stableswap invariant. The primitive is stableswap-specific and currently
     limited to N=2 pools.
 
     Answers Q2.3 from DEFIMIND_TIER1_QUESTIONS.md.
