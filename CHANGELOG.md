@@ -47,6 +47,10 @@ Requires `uniswappy >= 1.7.10`, `stableswappy >= 1.1.1` and
 - **`ImpermanentLossConfig.il_threshold`** is now documented as what
   `ImpermanentLossAgent` compares it with, the position's value in tokens. The
   comment called it a loss percentage. Behavior is unchanged.
+- **`LPQuote(True, True).get_amount_from_lp` on V2** returned about 1e-13. It now
+  returns the opposing token amount after the fee.
+- **`BrownianModel.gen_random_walk` and `gen_normal`** no longer raise
+  `AttributeError`.
 
 ## [2.2.3] — 2026-12-26
 
