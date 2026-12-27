@@ -19,7 +19,7 @@
 from pydantic import BaseModel
 
 class ImpermanentLossConfig(BaseModel):
-    il_threshold: float  # Impermanent loss threshold percentage (e.g., 5.0 for 5%)
+    il_threshold: float  # Position value, in units of the monitored token, below which the agent signals (not a loss percentage)
     pool_address: str       # Uniswap V2 pool address
     provider_url: str       # Web3 provider URL (e.g., Infura)
     abi_name: str  # e.g., 'UniswapV2Pair' (new field for ABI identifier)

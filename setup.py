@@ -4,6 +4,9 @@ with open('README.md') as f:
     long_description = f.read()
 
 setup(name='DeFiPy',
+      # 2.2.4: correct V3 and Stableswap impermanent loss, V3 capital
+      # efficiency, and isError on failed MCP calls. Needs the companion
+      # releases pinned below, which carry most of the fixes.
       # 2.2.3: cap the mcp SDK at <2 in the [mcp] and [agentic] extras. mcp
       # 2.x dropped the low-level Server decorators the MCP server uses, so
       # a fresh install crashed on startup.
@@ -24,7 +27,7 @@ setup(name='DeFiPy',
       # for the Balancer/Curve read ABIs. The LiveProvider read path now
       # covers V2, V3, Balancer, and Stableswap. Phases 1-3 of
       # DEFIPY_V2_2_LIVEPROVIDER_SPEC.md all shipped.
-      version='2.2.3',
+      version='2.2.4',
       description='Python SDK for Agentic DeFi',
       long_description=long_description,
       long_description_content_type="text/markdown",
@@ -84,9 +87,9 @@ setup(name='DeFiPy',
           'termcolor >= 2.4.0',
           'bokeh >= 3.3',
           # DeFiPy protocol packages
-          'uniswappy >= 1.7.9',
-          'balancerpy >= 1.1.0',
-          'stableswappy >= 1.1.0',
+          'uniswappy >= 1.7.10',
+          'balancerpy >= 1.1.1',
+          'stableswappy >= 1.1.1',
       ],
       extras_require={
           # [chain]: canonical name for chain-reading optional deps.

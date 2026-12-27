@@ -10,6 +10,48 @@ and the GitHub releases page.
 
 ---
 
+## [2.2.4] — Unreleased
+
+Corrects several results. Numbers from the primitives below will differ from
+2.2.3 for V3 positions that aren't full range and for all Stableswap positions.
+Requires `uniswappy >= 1.7.10`, `stableswappy >= 1.1.1` and
+`balancerpy >= 1.1.1`.
+
+### Fixed
+
+- **V3 impermanent loss on concentrated ranges.** `AnalyzePosition`,
+  `SimulatePriceMove`, `FindBreakEvenPrice`, `EvaluateTickRanges` and
+  `CompareProtocols` now use the position's actual token amounts. Losses were
+  far too large (a 90-110 range and a 5% fall gave about 41%, not 0.65%), and
+  wrong even without a price move when the range wasn't centred on the price.
+  Moves that leave the range are now covered. Full-range results are unchanged.
+- **`AnalyzePosition` on V3** derives the entry price from the deposit and the
+  range. It used the deposit ratio, which is the price only for full or centred
+  ranges.
+- **`FindBreakEvenPrice` on V3** raises `ValueError` when the pool's price is
+  outside the range, where it returned meaningless prices. `upside_hedged` now
+  means the fees have reached the position's own token0 at entry.
+- **`EvaluateTickRanges.capital_efficiency`** was about half the true value for
+  centred ranges. It is now `2 / (2 - sqrt(Pa/P) - sqrt(P/Pb))`, which also
+  raises `fee_capture_pct`.
+- **Stableswap impermanent loss** now follows the pool's own swap math. It was
+  a third to a half too large at A=10. Many depegs that were reported as
+  unreachable (`None`) now have a value, such as 2% at A=200.
+- **MCP server: failed calls set `isError`.** Unknown tools or tokens,
+  incompatible pools and invalid arguments came back as successful results with
+  an "Error" text.
+- **`Swap(Proc.SWAPIN)` on Balancer** paid out the input token and took in the
+  output token. The quote was right; the reserves moved the wrong way.
+- **`MaxDrop.apply`** no longer raises `AttributeError`.
+- **`Swap` on Uniswap V3** applies the optional price limit, which it dropped.
+- **`ImpermanentLossConfig.il_threshold`** is now documented as what
+  `ImpermanentLossAgent` compares it with, the position's value in tokens. The
+  comment called it a loss percentage. Behavior is unchanged.
+- **`LPQuote(True, True).get_amount_from_lp` on V2** returned about 1e-13. It now
+  returns the opposing token amount after the fee.
+- **`BrownianModel.gen_random_walk` and `gen_normal`** no longer raise
+  `AttributeError`.
+
 ## [2.2.3] — 2026-12-26
 
 ### Fixed

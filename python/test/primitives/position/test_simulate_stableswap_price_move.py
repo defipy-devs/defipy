@@ -138,13 +138,11 @@ class TestSimulateStableswapPriceMoveReachable(unittest.TestCase):
         self.assertIsNotNone(result.il_at_new_price)
         self.assertLess(result.il_at_new_price, 0.0)
 
-    def test_il_symmetric_around_peg(self):
-        # IL(alpha) should equal IL(2 - alpha) to leading order:
-        # shocks of +5% and -5% (from balanced fixture) should give
-        # the same magnitude.
-        up = self._simulate(+0.05).il_at_new_price
+    def test_il_same_from_either_asset(self):
+        # One asset at alpha is the other at 1/alpha.
+        up = self._simulate(1 / 0.95 - 1).il_at_new_price
         dn = self._simulate(-0.05).il_at_new_price
-        self.assertAlmostEqual(up, dn, places = 4)
+        self.assertAlmostEqual(up, dn, places = 8)
 
     def test_larger_shock_gives_larger_il_magnitude(self):
         il_2 = self._simulate(-0.02).il_at_new_price
@@ -160,16 +158,16 @@ class TestSimulateStableswapPriceMoveReachable(unittest.TestCase):
 
 
 # ══════════════════════════════════════════════════════════════════════
-# Unreachable-alpha regime (A=200 fixture)
+# Unreachable-alpha regime (A=2000 fixture)
 # ══════════════════════════════════════════════════════════════════════
 
-def test_small_shock_at_high_A_is_unreachable(amplified_stableswap_setup):
-    # At A=200, even a 2% shock requires |ε| > 0.95 → unreachable.
+def test_large_shock_at_high_A_is_unreachable(amplified_stableswap_setup):
+    # At A=2000, a 10% shock requires |ε| > 0.95 → unreachable.
     # The primitive should return a result with None on the numeric
     # fields but populated with token_names and A.
-    setup = amplified_stableswap_setup(200, suffix = 'unreach200')
+    setup = amplified_stableswap_setup(2000, suffix = 'unreach2000')
     result = SimulateStableswapPriceMove().apply(
-        setup.lp, -0.02, setup.lp_init_amt,
+        setup.lp, -0.10, setup.lp_init_amt,
     )
 
     assert result.il_at_new_price is None
@@ -177,9 +175,9 @@ def test_small_shock_at_high_A_is_unreachable(amplified_stableswap_setup):
     assert result.value_change_pct is None
     # But the scenario metadata stays populated so caller can see
     # WHAT was unreachable.
-    assert result.A == 200
+    assert result.A == 2000
     assert len(result.token_names) == 2
-    assert abs(result.new_price_ratio - 0.98) < 1e-9
+    assert abs(result.new_price_ratio - 0.90) < 1e-9
 
 
 def test_at_peg_short_circuit_even_at_high_A(amplified_stableswap_setup):

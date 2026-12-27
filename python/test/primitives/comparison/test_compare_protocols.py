@@ -286,21 +286,21 @@ class TestCompareProtocolsCrossProtocol(unittest.TestCase):
 class TestCompareProtocolsStableswapUnreachable(unittest.TestCase):
 
     def test_high_A_unreachable_il_is_none(self):
-        # A=200 at ±10% shock is unreachable → il_at_shock = None.
+        # A=2000 at ±10% shock is unreachable → il_at_shock = None.
         lp_v2, eth_v2, _ = _build_v2(suffix = 'u1v')
-        lp_ss, _, _ = _build_stableswap(ampl = 200, suffix = 'u1s')
+        lp_ss, _, _ = _build_stableswap(ampl = 2000, suffix = 'u1s')
         result = CompareProtocols().apply(lp_v2, lp_ss, 1.0, eth_v2)
         self.assertIsNone(result.pool_b.il_at_shock)
 
     def test_unreachable_il_advantage_is_none(self):
         lp_v2, eth_v2, _ = _build_v2(suffix = 'u2v')
-        lp_ss, _, _ = _build_stableswap(ampl = 200, suffix = 'u2s')
+        lp_ss, _, _ = _build_stableswap(ampl = 2000, suffix = 'u2s')
         result = CompareProtocols().apply(lp_v2, lp_ss, 1.0, eth_v2)
         self.assertIsNone(result.il_advantage)
 
     def test_unreachable_flagged_in_notes(self):
         lp_v2, eth_v2, _ = _build_v2(suffix = 'u3v')
-        lp_ss, _, _ = _build_stableswap(ampl = 200, suffix = 'u3s')
+        lp_ss, _, _ = _build_stableswap(ampl = 2000, suffix = 'u3s')
         result = CompareProtocols().apply(lp_v2, lp_ss, 1.0, eth_v2)
         found = any("unreachable" in n.lower() for n in result.notes)
         self.assertTrue(found)
@@ -399,18 +399,8 @@ class TestCompareProtocolsV3AutoRange(unittest.TestCase):
         found = any("auto-range" in n.lower() for n in result.notes)
         self.assertTrue(found)
 
-    def test_narrower_v3_range_yields_different_il(self):
-        # Verifies v3_range_pct affects il_at_shock (the parameter is
-        # actually plumbed into the range calculation). Doesn't
-        # assert direction: the range-aware IL scale factor
-        # sqrt(r)/(sqrt(r)-1) is numerically delicate when ranges
-        # are near-symmetric around current price, and the tick
-        # snapping in _auto_v3_range can flip the direction between
-        # any two specific widths. EvaluateTickRanges has dedicated
-        # tests for the "narrower range → more IL" property using
-        # tick-multiple-based widths where the property holds
-        # reliably; callers who need direction guarantees should
-        # use that primitive directly.
+    def test_narrower_v3_range_yields_larger_il(self):
+        # At the same shock, a narrower range loses more against holding.
         lp_a, eth_a, _ = _build_v3(suffix = 'v3b1')
         lp_b, _, _ = _build_v3(suffix = 'v3b2')
         wide = CompareProtocols(
@@ -421,17 +411,12 @@ class TestCompareProtocolsV3AutoRange(unittest.TestCase):
         ).apply(lp_a, lp_b, 1.0, eth_a)
         self.assertIsNotNone(wide.pool_a.il_at_shock)
         self.assertIsNotNone(narrow.pool_a.il_at_shock)
-        # The two values should differ (both are using different
-        # ranges) but we don't pin the sign.
-        self.assertNotAlmostEqual(
-            narrow.pool_a.il_at_shock, wide.pool_a.il_at_shock,
-            places = 3,
-        )
+        self.assertGreater(narrow.pool_a.il_at_shock, wide.pool_a.il_at_shock)
 
     def test_shock_exceeding_v3_range_yields_none_il(self):
         # When price_shock > v3_range_pct, the shock pushes alpha
-        # outside the V3 position's range. The range-aware IL formula
-        # is undefined there, so the primitive returns None + note.
+        # outside the V3 position's range. The primitive only compares
+        # positions that stay active, so it returns None + note.
         lp_a, eth_a, _ = _build_v3(suffix = 'v3c1')
         lp_b, _, _ = _build_v3(suffix = 'v3c2')
         result = CompareProtocols(

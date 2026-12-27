@@ -281,42 +281,40 @@ def _serialize_result(result) -> str:
 # ─── Core dispatch ───────────────────────────────────────────────────────────
 
 
-async def call_tool(name: str, arguments: dict) -> list[TextContent]:
-    """Dispatch a single tool invocation. Separable from the stdio loop
-    so tests can exercise it directly."""
+class ToolCallError(Exception):
+    """A failed tool call. The message is what the client gets to read."""
+
+
+def _run_tool(name: str, arguments: dict) -> list[TextContent]:
+    """Run a single tool invocation. Raises ToolCallError on any failure,
+    after logging the error receipt.
+    """
 
     t0 = time.monotonic()
     arguments = dict(arguments or {})
     pool_id = arguments.get("pool_id", "")
 
-    # Unknown tool.
-    if name not in TOOL_REGISTRY or name not in _COMPATIBLE_RECIPES:
-        err = "Unknown tool: {}".format(name)
+    def fail(error_type: str, error_message: str, prefix: str = "Error"):
         _log_receipt(name, pool_id, arguments, "error",
                      (time.monotonic() - t0) * 1000,
-                     error_type="UnknownTool", error_message=err)
-        return [TextContent(type="text", text="Error: {}".format(err))]
+                     error_type=error_type, error_message=error_message)
+        return ToolCallError("{}: {}".format(prefix, error_message))
 
-    # Incompatible pool.
+    if name not in TOOL_REGISTRY or name not in _COMPATIBLE_RECIPES:
+        raise fail("UnknownTool", "Unknown tool: {}".format(name))
+
     if pool_id not in _COMPATIBLE_RECIPES[name]:
-        err = ("Tool {!r} is not compatible with pool {!r}. "
-               "Compatible pools: {}".format(
-                   name, pool_id, _COMPATIBLE_RECIPES[name]))
-        _log_receipt(name, pool_id, arguments, "error",
-                     (time.monotonic() - t0) * 1000,
-                     error_type="IncompatiblePool", error_message=err)
-        return [TextContent(type="text", text="Error: {}".format(err))]
+        raise fail("IncompatiblePool",
+                   "Tool {!r} is not compatible with pool {!r}. "
+                   "Compatible pools: {}".format(
+                       name, pool_id, _COMPATIBLE_RECIPES[name]))
 
     # Build fresh twin per call.
     try:
         snapshot = _PROVIDER.snapshot(pool_id)
         lp = _BUILDER.build(snapshot)
     except Exception as e:
-        _log_receipt(name, pool_id, arguments, "error",
-                     (time.monotonic() - t0) * 1000,
-                     error_type=type(e).__name__, error_message=str(e))
-        return [TextContent(type="text",
-                            text="Error building twin: {}".format(e))]
+        raise fail(type(e).__name__, str(e), "Error building twin") from e
 
     # Strip pool_id (and token-name fields) from LLM args before calling
     # the primitive; resolve ERC20 objects as needed.
@@ -329,26 +327,31 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
             try:
                 primitive_args[primitive_name] = _resolve_token(lp, token_name)
             except Exception as e:
-                _log_receipt(name, pool_id, arguments, "error",
-                             (time.monotonic() - t0) * 1000,
-                             error_type=type(e).__name__, error_message=str(e))
-                return [TextContent(type="text",
-                                    text="Error resolving token: {}".format(e))]
+                raise fail(type(e).__name__, str(e),
+                           "Error resolving token") from e
 
     # Invoke primitive.
     try:
         spec = TOOL_REGISTRY[name]
         result = spec.primitive_cls().apply(lp, **primitive_args)
     except Exception as e:
-        _log_receipt(name, pool_id, arguments, "error",
-                     (time.monotonic() - t0) * 1000,
-                     error_type=type(e).__name__, error_message=str(e))
-        return [TextContent(type="text", text="Error: {}".format(e))]
+        raise fail(type(e).__name__, str(e)) from e
 
     duration_ms = (time.monotonic() - t0) * 1000
     _log_receipt(name, pool_id, arguments, "ok", duration_ms,
                  result_summary=_summarize(name, result))
     return [TextContent(type="text", text=_serialize_result(result))]
+
+
+async def call_tool(name: str, arguments: dict) -> list[TextContent]:
+    """Dispatch a single tool invocation, with failures as "Error..." text.
+    For direct callers; the server uses _run_tool so that failures also
+    reach the client with isError set."""
+
+    try:
+        return _run_tool(name, arguments)
+    except ToolCallError as e:
+        return [TextContent(type="text", text=str(e))]
 
 
 # ─── Server init ─────────────────────────────────────────────────────────────
@@ -374,7 +377,9 @@ def _build_server() -> Server:
 
     @server.call_tool()
     async def handle_call(name: str, arguments: dict) -> list[TextContent]:
-        return await call_tool(name, arguments)
+        # The SDK turns an exception into a result with isError=True and the
+        # exception's message as text.
+        return _run_tool(name, arguments)
 
     return server
 

@@ -38,8 +38,7 @@ class SimulateStableswapPriceMove:
         Sibling to SimulatePriceMove (V2/V3) and
         SimulateBalancerPriceMove. Answers "what happens if the
         depegged asset's price moves X% from its current value?" for
-        a stableswap position, using StableswapImpLoss's closed-form
-        invariant expansion.
+        a stableswap position, using StableswapImpLoss.
 
         Answers: Q2.1 (depeg scenario), Q5.1 (market crash, for
         stablecoins specifically) — for stableswap pools.
@@ -91,7 +90,6 @@ class SimulateStableswapPriceMove:
         ------------
         - 2-asset pools only. Inherited from StableswapImpLoss.
         - No fee projection.
-        - Leading-order expansion accuracy; good for |ε| < 0.8.
 
         Numeraire convention
         --------------------

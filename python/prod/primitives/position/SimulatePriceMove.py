@@ -159,8 +159,7 @@ class SimulatePriceMove:
         if lp.version == UniswapExchangeData.VERSION_V2:
             il_at_new_price = il_helper.calc_iloss(alpha)
         else:
-            r = il_helper.calc_price_range(lwr_tick, upr_tick)
-            il_at_new_price = il_helper.calc_iloss(alpha, r)
+            il_at_new_price = il_helper.calc_iloss_range(alpha, lwr_tick, upr_tick)
 
         # LP position value at new price = hold_value * (1 + IL).
         new_value = hold_value_at_new * (1.0 + il_at_new_price)

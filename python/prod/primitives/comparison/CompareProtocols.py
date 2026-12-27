@@ -102,27 +102,14 @@ class CompareProtocols:
         Callers who want a specific range should evaluate via
         EvaluateTickRanges directly.
 
-        V3 IL requires price_shock <= v3_range_pct. The range-aware IL
-        formula only holds when alpha stays inside [P_a, P_b]; beyond
-        the range, the position is single-sided and the formula's
-        scale factor sqrt(r)/(sqrt(r)-1) no longer applies. When the
-        caller configures price_shock > v3_range_pct, V3 pools return
-        il_at_shock = None with a clarifying note rather than
-        extrapolating into the invalid regime. The default config
+        V3 IL requires price_shock <= v3_range_pct. Past that the shock
+        takes the price out of the position's range, where it stops
+        earning fees and holds one token, and the comparison is no longer
+        between two active positions. V3 pools then return
+        il_at_shock = None with a clarifying note. The default config
         (both 0.10) sits exactly at the boundary and computes fine.
-        Callers tightening the range should also tighten the shock.
-
-        V3 IL numerics at near-symmetric ranges. The UniswapImpLoss
-        range-aware formula uses r = (P_a + P_b) / (2·P_cur). For
-        ranges centered on current price, r ≈ 1 and the scale factor
-        sqrt(r) / (sqrt(r)-1) becomes highly sensitive to small
-        asymmetries introduced by tick snapping. Two v3_range_pct
-        values that should in principle produce a monotonic IL
-        ordering may flip direction depending on how the auto-range
-        ticks land. Use CompareProtocols for side-by-side protocol
-        comparison at a single configured range; use EvaluateTickRanges
-        (which takes explicit tick ranges) when you need monotonic
-        orderings between different V3 range widths.
+        Callers tightening the range should also tighten the shock, or
+        read the out-of-range loss from SimulatePriceMove.
 
         Stableswap reachability
         -----------------------
@@ -326,17 +313,13 @@ class CompareProtocols:
 
         lwr_tick, upr_tick = self._auto_v3_range(lp)
 
-        # V3 IL formula is only valid when alpha stays INSIDE the
-        # position's price range. When price_shock > v3_range_pct, the
-        # shock pushes alpha outside [P_a, P_b] — the position
-        # becomes single-sided and the range-aware IL scale factor
-        # sqrt(r)/(sqrt(r)-1) blows up into nonsense. Return None
-        # rather than extrapolate a formula past its valid domain.
+        # Only compare IL while the position stays in range; see the class
+        # docstring.
         if self.price_shock > self.v3_range_pct:
             notes.append(
-                "{}: V3 IL undefined — price_shock {:.0%} exceeds "
+                "{}: V3 IL not computed — price_shock {:.0%} exceeds "
                 "v3_range_pct {:.0%}. Position would be out-of-range "
-                "at shocked alpha; IL formula only valid in-range. "
+                "at shocked alpha. "
                 "Lower price_shock or widen v3_range_pct to compute."
                 .format(pool_label, self.price_shock, self.v3_range_pct)
             )
@@ -354,12 +337,11 @@ class CompareProtocols:
             )
 
         il = UniswapImpLoss(lp, 1.0, lwr_tick, upr_tick)
-        r = il.calc_price_range(lwr_tick, upr_tick)
         alpha_up = 1.0 + self.price_shock
         alpha_dn = 1.0 - self.price_shock
         il_at_shock = 0.5 * (
-            abs(il.calc_iloss(alpha_up, r))
-            + abs(il.calc_iloss(alpha_dn, r))
+            abs(il.calc_iloss_range(alpha_up))
+            + abs(il.calc_iloss_range(alpha_dn))
         )
 
         slippage = CalculateSlippage().apply(

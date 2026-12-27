@@ -16,8 +16,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-import math
-
 from uniswappy.analytics.risk import UniswapImpLoss
 from uniswappy.utils.data import UniswapExchangeData
 from uniswappy.utils.tools.v3 import TickMath
@@ -58,11 +56,14 @@ class EvaluateTickRanges:
         DEFIMIND_TIER1_QUESTIONS.md.
 
         Per-range metrics:
-          - capital_efficiency: closed-form 1 / (1 - sqrt(Pa/Pb)),
-            unitless, full-range = 1.0, narrow ranges grow to large
-            multiples. Independent of current price within the range.
+          - capital_efficiency: liquidity per unit of capital relative
+            to full range, 2 / (2 - sqrt(Pa/P) - sqrt(P/Pb)). Unitless,
+            full-range = 1.0, narrow ranges grow to large multiples.
+            For a range centred on the current price P this is the
+            whitepaper's 1 / (1 - (Pa/Pb)^(1/4)).
           - il_exposure: mean absolute IL at ±price_shock, computed
-            via UniswapImpLoss's range-aware V3 formula. Fractional.
+            from the V3 token amounts by UniswapImpLoss, also when the
+            shock leaves the range. Fractional.
           - fee_capture_pct: L_candidate / (L_active + L_candidate) at
             unit reference capital. Active-tick liquidity approximated
             as the pool's total liquidity (matches this codebase's
@@ -272,21 +273,23 @@ class EvaluateTickRanges:
         p_cur = sqrtp_cur ** 2
 
         # ─── capital_efficiency: closed form ────────────────────────────
-        # efficiency = 1 / (1 - sqrt(Pa/Pb))
-        # Full-range limit: Pa → 0, sqrt(Pa/Pb) → 0, efficiency → 1.
-        ratio = math.sqrt(pa / pb)
-        capital_efficiency = 1.0 / (1.0 - ratio) if ratio < 1.0 else float('inf')
+        # Value of one unit of liquidity at the current price:
+        #   full range   2·sqrt(P)
+        #   [Pa, Pb]     2·sqrt(P) - sqrt(Pa) - P/sqrt(Pb)
+        # Efficiency is the ratio. Full-range limit: Pa → 0, Pb → ∞, → 1.
+        capital_efficiency = 2.0 / (
+            2.0 - sqrtp_pa_raw / sqrtp_cur - sqrtp_cur / sqrtp_pb_raw
+        )
 
         # ─── il_exposure: mean |IL| at ±price_shock ─────────────────────
         il = UniswapImpLoss(
             lp, _REFERENCE_CAPITAL,
             candidate.lwr_tick, candidate.upr_tick,
         )
-        r = il.calc_price_range(candidate.lwr_tick, candidate.upr_tick)
         alpha_up = 1.0 + self.price_shock
         alpha_dn = 1.0 - self.price_shock
-        il_up = abs(il.calc_iloss(alpha_up, r))
-        il_dn = abs(il.calc_iloss(alpha_dn, r))
+        il_up = abs(il.calc_iloss_range(alpha_up))
+        il_dn = abs(il.calc_iloss_range(alpha_dn))
         il_exposure = 0.5 * (il_up + il_dn)
 
         # ─── fee_capture_pct: L_cand / (L_active + L_cand) ──────────────
