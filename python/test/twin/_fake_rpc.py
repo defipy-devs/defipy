@@ -137,6 +137,7 @@ class BalancerPoolSpec:
     weight0_raw: int        # 1e18-scaled; weight0_raw + weight1_raw == 1e18
     weight1_raw: int
     last_change_block: int = 0
+    swap_fee_raw: int = 3 * 10**15    # 1e18-scaled; 0.3%
     # Test-only escape hatch for the >2-asset scope-guard test: extra
     # (address, raw balance) entries appended to the getPoolTokens
     # return so a 3-asset pool can be simulated. Empty for the normal
@@ -205,7 +206,7 @@ class CurvePoolSpec:
     coin_addresses: list    # 2 or 3 token addresses, in coin-index order
     balances_raw: list      # raw uints, parallel to coin_addresses
     A: int = 10
-    fee: int = 4_000_000    # Curve fee is 1e10-scaled; opaque to the read
+    fee: int = 4_000_000    # 1e10-scaled; 0.04%
 
     @classmethod
     def from_human(cls, *, address, coin_addresses, balances, decimals, A=10,
@@ -343,6 +344,12 @@ class _BalancerPoolFunctions:
             lambda: [self._pool.weight0_raw, self._pool.weight1_raw],
         )
 
+    def getSwapFeePercentage(self):
+        return _BoundCall(
+            self._recorder, self._address, "getSwapFeePercentage",
+            lambda: self._pool.swap_fee_raw,
+        )
+
     def getPoolTokens(self):
         # Vault read: (tokens[], balances[], lastChangeBlock). A
         # single-pool fake ignores the poolId arg in call_data[4:].
@@ -455,6 +462,9 @@ def _ensure_dispatch():
         _selector("getVault()"): ("getVault", ["address"]),
         _selector("getNormalizedWeights()"): (
             "getNormalizedWeights", ["uint256[]"],
+        ),
+        _selector("getSwapFeePercentage()"): (
+            "getSwapFeePercentage", ["uint256"],
         ),
         _selector("getPoolTokens(bytes32)"): (
             "getPoolTokens", ["address[]", "uint256[]", "uint256"],

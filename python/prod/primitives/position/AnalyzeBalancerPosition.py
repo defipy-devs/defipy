@@ -16,9 +16,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-from balancerpy.cwpt.exchg import BalancerExchange
 from balancerpy.analytics.risk import BalancerImpLoss
 
+from ..errors import require_pool_type, BALANCER
 from ...utils.data import BalancerPositionAnalysis
 
 
@@ -135,14 +135,11 @@ class AnalyzeBalancerPosition:
                 (propagated from BalancerImpLoss).
         """
 
-        if not isinstance(lp, BalancerExchange):
-            raise ValueError(
-                "AnalyzeBalancerPosition: lp must be a BalancerExchange; "
-                "got {}. For V2/V3 pools use AnalyzePosition; for "
-                "stableswap use AnalyzeStableswapPosition.".format(
-                    type(lp).__name__
-                )
-            )
+        require_pool_type(
+            "AnalyzeBalancerPosition", lp, (BALANCER,),
+            "Needs a BalancerExchange. For V2/V3 pools use "
+            "AnalyzePosition; for stableswap use "
+            "AnalyzeStableswapPosition.")
 
         if entry_base_amt <= 0:
             raise ValueError(

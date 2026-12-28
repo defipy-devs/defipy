@@ -16,8 +16,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-from uniswappy.utils.data import UniswapExchangeData
 from uniswappy.utils.tools.v3 import TickMath
+from ..errors import require_pool_type, UNISWAP_V3
 from ...utils.data import TickRangeStatus
 
 
@@ -99,19 +99,9 @@ class CheckTickRangeStatus:
                 from TickMath as its own assertion.
         """
 
-        if lp.version != UniswapExchangeData.VERSION_V2 and \
-           lp.version != UniswapExchangeData.VERSION_V3:
-            raise ValueError(
-                "CheckTickRangeStatus: unsupported lp version {!r}".format(
-                    lp.version
-                )
-            )
-
-        if lp.version == UniswapExchangeData.VERSION_V2:
-            raise ValueError(
-                "CheckTickRangeStatus: V2 LPs have no tick range; "
-                "this primitive is V3-only."
-            )
+        require_pool_type(
+            "CheckTickRangeStatus", lp, (UNISWAP_V3,),
+            "V3 only: other pool types have no tick range.")
 
         if lwr_tick >= upr_tick:
             raise ValueError(

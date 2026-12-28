@@ -1,6 +1,6 @@
 # DeFiPy: Python SDK for Agentic DeFi
 
-DeFiPy is the Python SDK for agentic DeFi — a substrate of composable, typed primitives built on hand-derived AMM math across four families (Uniswap V2, Uniswap V3, Balancer, and Curve-style Stableswap). Most DeFi tools wrap APIs; DeFiPy ships the math. Whether you're building dashboards, simulations, notebook research, or agent-based systems, the primitives compose the same way: stateless construction, exact computation at `.apply()`, structured dataclass results.
+DeFiPy is the Python SDK for agentic DeFi — a substrate of composable, typed primitives built on hand-derived AMM math across four families (Uniswap V2, Uniswap V3, Balancer, and Curve-style Stableswap). Most DeFi tools wrap APIs; DeFiPy ships the math. Whether you're building dashboards, simulations, notebook research, or agent-based systems, the primitives share one contract: stateless construction, computation at `.apply()`, structured dataclass results. Not every primitive supports every pool type — see [Supported pool types](#supported-pool-types).
 
 Underneath, DeFiPy is modular by protocol:
 
@@ -23,7 +23,7 @@ See the [CHANGELOG](./CHANGELOG.md) for the full v2.2 entry. v2.2 is a strict su
 
 ## 🆕 What's new in v2.1
 
-v2.1 makes the [State Twin](https://defipy.org/twin-concept/) **real** — the substrate formalized in [our arXiv paper](https://arxiv.org/abs/2605.11522). `LiveProvider` ships for Uniswap V2 and V3 — chain reads compose with every primitive in the library, the same way `MockProvider` recipes do. The "what would happen if?" loop is now local: pull state once, simulate forever, decide before executing.
+v2.1 makes the [State Twin](https://defipy.org/twin-concept/) **real** — the substrate formalized in [our arXiv paper](https://arxiv.org/abs/2605.11522). `LiveProvider` ships for Uniswap V2 and V3 — chain reads build the same twins `MockProvider` recipes do, so a primitive that [supports a pool type](#supported-pool-types) takes either. The "what would happen if?" loop is now local: pull state once, simulate forever, decide before executing.
 
 * **`LiveProvider`** — `provider.snapshot("uniswap_v2:0xADDR")` and `provider.snapshot("uniswap_v3:0xADDR")` build `V2PoolSnapshot` and `V3PoolSnapshot` from real on-chain state. Block pinning is automatic — `"latest"` resolves once at the top of `.snapshot()` and every read inside that snapshot pins to the same block. Pass `block_number=N` for historical reads.
 * **Multicall3 batching for V3** — V3 snapshots batch `slot0`, `liquidity`, `fee`, `tickSpacing`, `token0`, `token1`, and block timestamp into one [Multicall3](https://github.com/mds1/multicall) `aggregate3` round trip. Hardcoded canonical Multicall3 address; works on every major EVM chain.
@@ -34,7 +34,7 @@ v2.1 makes the [State Twin](https://defipy.org/twin-concept/) **real** — the s
 * **`[chain]` install extra** — `pip install defipy[chain]` adds `web3scout` and `web3.py` for users who want LiveProvider. Core install (no extras) remains free of any chain or LLM dependencies.
 * **`[agentic]` install extra** — `pip install defipy[agentic]` composes `[chain]` and `[mcp]` for the canonical *Python SDK for Agentic DeFi* full-stack install. Equivalent to `pip install defipy[chain,mcp]` but spelled with intent.
 
-V2.1 is a strict superset of v2.0 — every v2.0 primitive, MockProvider recipe, and MCP server pattern works identically. What changes is that the same primitives now run against live chain state without changing call shape.
+V2.1 is a strict superset of v2.0 — every v2.0 primitive, MockProvider recipe, and MCP server pattern works identically. What changes is that the same primitives now run against live chain state without changing call shape. A live snapshot is a single block, so fields that need history (LP concentration, swap activity) come back as `None`.
 
 **What was deferred to v2.2 (now shipped):** Balancer and Stableswap LiveProvider reads landed in v2.2 (see above). Still open: V3 tick bitmap walking — V3 LiveProvider snapshots cover active-liquidity only, so primitives that depend on non-active-tick liquidity (e.g., `AssessLiquidityDepth`) and N-asset Balancer / rate-bearing Curve pools remain future work.
 
@@ -58,17 +58,53 @@ Claude reads the tool descriptions, picks `CheckPoolHealth`, calls it against a 
 
 ## 🧩 What DeFiPy offers
 
-**7 [Core primitives](https://defipy.org/core-primitives/)** for cross-protocol pool execution — `Join`, `Swap`, `AddLiquidity`, `RemoveLiquidity`, `SwapDeposit`, `WithdrawSwap`, `LPQuote`. State-mutating operations that work across Uniswap V2/V3, Balancer, and Stableswap through a single abstract interface.
+**7 [Core primitives](https://defipy.org/core-primitives/)** for pool execution. `Join`, `Swap`, `AddLiquidity` and `RemoveLiquidity` dispatch across Uniswap V2/V3, Balancer, and Stableswap (their arguments differ by protocol). `SwapDeposit`, `WithdrawSwap` and `LPQuote` are Uniswap-only.
 
 **21 [Agentic primitives](https://defipy.org/agentic-primitives/)** across 7 categories. Each answers a specific LP question with exact math and returns a typed dataclass result:
 
-* **Position analysis** — "Why is my position losing money? What if price moves X%?" PnL decomposition (IL, fees, net result) and price-move scenarios across Uniswap V2/V3, Balancer, and Stableswap. Includes break-even pricing and time-to-breakeven analysis.
-* **Pool health** — "Is this pool healthy? Any rug signals?" TVL, LP concentration, activity, threshold-based rug detection, fee-anomaly checks (V2/V3).
+* **Position analysis** — "Why is my position losing money? What if price moves X%?" PnL decomposition (IL, fees, net result) and price-move scenarios, with separate primitives for Uniswap V2/V3, Balancer, and Stableswap. Break-even pricing and time-to-breakeven analysis are V2/V3 only.
+* **Pool health** — "Is this pool healthy? Any rug signals?" TVL, LP concentration, activity, threshold-based rug detection (V2/V3); fee-anomaly checks (V2).
 * **Risk** — "How exposed am I to a stablecoin depeg? Is my V3 range safe?" Stableswap IL at multiple depeg levels with V2 comparison baseline; V3 tick-range status.
 * **Execution** — "What's my actual slippage? Maximum trade size before it exceeds X%? Did a swap get MEV'd?" (V2/V3).
-* **Optimization** — Zap-in optimal swap fractions, V3 tick range evaluation, rebalance cost analysis.
+* **Optimization** — Zap-in optimal swap fractions and rebalance cost analysis (V2), tick range evaluation (V3).
 * **Comparison** — Side-by-side same-capital analysis across protocols or V3 fee tiers.
 * **Portfolio** — Multi-position aggregation with cross-protocol dispatch.
+
+### Supported pool types
+
+| Primitive | Uniswap V2 | Uniswap V3 | Balancer | Stableswap |
+|---|:-:|:-:|:-:|:-:|
+| `AnalyzePosition` | ✅ | ✅ | — | — |
+| `AnalyzeBalancerPosition` | — | — | ✅ | — |
+| `AnalyzeStableswapPosition` | — | — | — | ✅ |
+| `SimulatePriceMove` | ✅ | ✅ | — | — |
+| `SimulateBalancerPriceMove` | — | — | ✅ | — |
+| `SimulateStableswapPriceMove` | — | — | — | ✅ |
+| `FindBreakEvenPrice` | ✅ | ✅ | — | — |
+| `FindBreakEvenTime` | ✅ | ✅ | — | — |
+| `CheckPoolHealth` | ✅ | ✅ | — | — |
+| `DetectRugSignals` | ✅ | ✅ | — | — |
+| `DetectFeeAnomaly` | ✅ | — | — | — |
+| `CheckTickRangeStatus` | — | ✅ | — | — |
+| `AssessDepegRisk` | — | — | — | ✅ |
+| `CalculateSlippage` | ✅ | ✅ | — | — |
+| `DetectMEV` | ✅ | ✅ | — | — |
+| `OptimalDepositSplit` | ✅ | — | — | — |
+| `EvaluateRebalance` | ✅ | — | — | — |
+| `EvaluateTickRanges` | — | ✅ | — | — |
+| `CompareProtocols` | ✅ | ✅ | ✅ | ✅ |
+| `CompareFeeTiers` | — | ✅ | — | — |
+| `AggregatePortfolio` | ✅ | ✅ | ✅ | ✅ |
+
+A `—` pair raises `UnsupportedPoolTypeError` (a `ValueError`) with the message "not supported for this pool type". Every cell is checked by [`test_pool_type_matrix.py`](./python/test/primitives/test_pool_type_matrix.py).
+
+Limits within the supported pairs:
+
+* **Balancer and Stableswap** primitives take 2-asset pools. `LiveProvider` can build a 3-coin Stableswap twin, but the primitives reject it with a `ValueError`.
+* **`SimulateStableswapPriceMove`** needs a balanced pool and raises `ValueError` if the pool is already off peg, which most live pools are, at least slightly.
+* **Swap fees:** a live twin charges the pool's own fee. Balancer and Stableswap snapshots built without a `fee` use 0.25% and 0.01%.
+* **`CompareProtocols`** reports slippage as `None` for Balancer and Stableswap.
+* **Value units differ:** `SimulatePriceMove` and `AnalyzePosition` report in token0, their Balancer counterparts in token1.
 
 Full primitive catalog with LP-question mappings lives in the [v2 docs](https://defipy.org).
 
@@ -192,11 +228,12 @@ Topics include:
 
 The fastest way to see DeFiPy at work — pull a real Uniswap V2 pool's state from mainnet and run a primitive against it. Requires the `[chain]` install extra.
 
+    import os
     from defipy import CheckPoolHealth
     from defipy.twin import LiveProvider, StateTwinBuilder
     
     # Pull live state from a real Uniswap V3 pool — USDC/WETH 500bps mainnet
-    provider = LiveProvider("https://mainnet.infura.io/v3/d2d6569915ec402b82c9379d033f8b9b")
+    provider = LiveProvider(os.environ["DEFIPY_LIVE_RPC"])
     snapshot = provider.snapshot(
         "uniswap_v3:0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640"
     )
@@ -216,15 +253,15 @@ The fastest way to see DeFiPy at work — pull a real Uniswap V2 pool's state fr
 
 The same shape works for V3 — swap `uniswap_v2:` for `uniswap_v3:` and the appropriate pool address (e.g. `0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640` for USDC/WETH 500bps). V3 snapshots default to full-range ticks; pass `lwr_tick=N, upr_tick=N` to override. See the [LiveProvider docs](https://defipy.org/live-provider/) for block pinning, the V3 tick-range surface, and the active-liquidity-only caveat.
 
-**No chain access?** Substitute `MockProvider` for `LiveProvider` and pass a recipe name (`"eth_dai_v2"`, `"eth_dai_v3"`, `"eth_dai_balancer_50_50"`, `"usdc_dai_stableswap_A10"`). Same primitive call, same result shape, no network needed:
+**No chain access?** Substitute `MockProvider` for `LiveProvider` and pass a recipe name. The example above works with `"eth_dai_v2"` and `"eth_dai_v3"`; `"eth_dai_balancer_50_50"` and `"usdc_dai_stableswap_A10"` build twins for the [primitives that support those pools](#supported-pool-types). No network needed:
 
     from defipy.twin import MockProvider, StateTwinBuilder
 
     provider = MockProvider()
     lp = StateTwinBuilder().build(provider.snapshot("eth_dai_v2"))
-    # ... AnalyzePosition().apply(lp, ...) works identically
+    # ... CheckPoolHealth().apply(lp) takes this twin too
 
-The State Twin abstraction is what makes this work: providers know about *sources*, primitives know about *math*, the twin is the canonical handoff between them. Same `lp` shape from a synthetic recipe, a live chain read, or a custom CSV-backed provider — every primitive consumes them identically.
+The State Twin abstraction is what makes this work: providers know about *sources*, primitives know about *math*, the twin is the canonical handoff between them. For a given pool type, a synthetic recipe, a live chain read, or a custom CSV-backed provider all build the same kind of `lp`. Pool types do differ from each other, so check the [support table](#supported-pool-types) for which primitives take which.
 
 For LLM-driven interaction with these primitives, see the [MCP server README](./python/mcp/README.md).
 
@@ -270,11 +307,11 @@ To construct a Uniswap V3 pool directly (outside MockProvider's canonical recipe
 
 ## 🧪 Tests
 
-DeFiPy ships ~766 tests across primitives, tools, twin, packaging, and the MCP server dispatch layer. Run the full suite:
+DeFiPy ships ~1,320 tests across primitives, tools, twin, packaging, and the MCP server dispatch layer. Run the full suite:
 
     pytest python/test/ -v
 
-Expect ~742 passed and 24 skipped — the skipped tests are the live-RPC suites, gated by the `DEFIPY_LIVE_RPC` environment variable. They run against real mainnet pools and aren't part of the default suite to keep CI deterministic.
+Expect ~1,298 passed and 24 skipped. The skipped tests are the live-RPC suites, gated by the `DEFIPY_LIVE_RPC` environment variable. They run against real mainnet pools and aren't part of the default suite to keep CI deterministic.
 
 Run just the primitive suite (no MCP or twin dependencies):
 

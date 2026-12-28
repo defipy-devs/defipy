@@ -16,9 +16,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-from uniswappy.utils.data import UniswapExchangeData
 from uniswappy.process.deposit import SwapDeposit
 
+from ..errors import require_pool_type, UNISWAP_V2
 from ...utils.data import DepositSplitResult
 
 
@@ -136,13 +136,9 @@ class OptimalDepositSplit:
                 either side.
         """
 
-        if lp.version != UniswapExchangeData.VERSION_V2:
-            raise ValueError(
-                "OptimalDepositSplit v1: only V2 pools supported; "
-                "got version {!r}. V3 extension is tracked behind "
-                "the UniV3Helper.quote fee-passthrough fix in the "
-                "cleanup backlog.".format(lp.version)
-            )
+        require_pool_type(
+            "OptimalDepositSplit", lp, (UNISWAP_V2,),
+            "v1: only V2 pools supported.")
 
         if token_in.token_name not in (lp.token0, lp.token1):
             raise ValueError(

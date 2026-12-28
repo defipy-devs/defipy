@@ -18,6 +18,8 @@
 
 from uniswappy.cpt.quote import LPQuote
 from uniswappy.utils.data import UniswapExchangeData
+from uniswappy.utils.tools.v3 import UniV3Helper
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import SlippageAnalysis
 
 
@@ -70,12 +72,8 @@ class CalculateSlippage:
         max_size_at_1pct is returned as None. A dedicated primitive
         (AssessLiquidityDepth) will handle V3 depth analysis.
 
-        V3 trades that cross tick boundaries will have a price_impact_pct
-        approximation error — the primitive reads virtual reserves at the
-        active tick and computes new_spot as if the trade stayed within
-        that tick. For large trades in narrow-range V3 pools, this
-        underestimates the true price impact. Small trades relative to
-        the active tick's depth are unaffected.
+        On V3, output and price impact follow the trade across ticks,
+        so they match what Swap would do.
     """
 
     def __init__(self):
@@ -98,10 +96,10 @@ class CalculateSlippage:
                 Amount of token_in to trade, in human units. Must be
                 strictly greater than zero.
             lwr_tick : int, optional
-                Lower tick of the position (V3 only, passed through to
-                LP methods that need it).
+                Not used; the pool's own ticks decide the result. Kept
+                for existing callers.
             upr_tick : int, optional
-                Upper tick of the position (V3 only).
+                Not used; see lwr_tick.
 
             Returns
             -------
@@ -115,6 +113,9 @@ class CalculateSlippage:
             ValueError
                 If amount_in <= 0 or token_in is not a token in lp's pair.
         """
+
+        require_pool_type(
+            "CalculateSlippage", lp, (UNISWAP_V2, UNISWAP_V3))
 
         if amount_in <= 0:
             raise ValueError(
@@ -157,16 +158,18 @@ class CalculateSlippage:
         slippage_cost = amount_in * spot_price - amount_out
 
         # Price impact: how far the pool's own spot price moves.
-        # Read reserves via LPQuote so V2 and V3 (virtual reserves) both
-        # work. Price-impact formula assumes V3 trades don't cross ticks;
-        # this holds for trades small relative to the active tick's depth.
-        lpq_reserves = LPQuote()
-        reserve_in = lpq_reserves.get_reserve(lp, token_in, lwr_tick, upr_tick)
-        reserve_out = lpq_reserves.get_reserve(lp, token_out, lwr_tick, upr_tick)
-        new_reserve_in = reserve_in + amount_in
-        new_reserve_out = reserve_out - amount_out
-        new_spot_price = new_reserve_out / new_reserve_in
-        price_impact_pct = (spot_price - new_spot_price) / spot_price
+        reserve_in = LPQuote().get_reserve(lp, token_in)
+        if lp.version == UniswapExchangeData.VERSION_V3:
+            # The quote returns the square root of the price after the
+            # trade, in token_in per token_out; a zero-size quote gives
+            # the current one.
+            _, sqrtp = UniV3Helper().quote(lp, token_in, 0)
+            _, new_sqrtp = UniV3Helper().quote(lp, token_in, amount_in)
+            price_impact_pct = 1.0 - (sqrtp / new_sqrtp) ** 2
+        else:
+            reserve_out = LPQuote().get_reserve(lp, token_out)
+            new_spot_price = (reserve_out - amount_out) / (reserve_in + amount_in)
+            price_impact_pct = (spot_price - new_spot_price) / spot_price
 
         # Max size at 1% slippage.
         max_size_at_1pct = self._calc_max_size(lp, reserve_in)

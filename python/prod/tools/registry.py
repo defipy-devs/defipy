@@ -250,11 +250,12 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
         name="SimulateStableswapPriceMove",
         description=(
             "Project a 2-asset Curve-style Stableswap LP position's value at "
-            "a hypothetical depeg from the CURRENT pool state. The shock "
+            "a hypothetical depeg from a balanced pool (a pool already off "
+            "peg is rejected with an error). The shock "
             "multiplies the pool's current alpha by (1 + price_change_pct); "
             "at high A, large shocks may be physically unreachable and in "
             "that case new_value, il_at_new_price, and value_change_pct are "
-            "returned as null. Values are in peg-numeraire."
+            "returned as null. Values are in units of the second token."
         ),
         primitive_cls=SimulateStableswapPriceMove,
         signature_params=("price_change_pct", "lp_init_amt"),

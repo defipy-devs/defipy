@@ -16,8 +16,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-from uniswappy.utils.data import UniswapExchangeData
 
+from ..errors import require_pool_type, UNISWAP_V3
 from ..pool_health import CheckPoolHealth
 from ..risk import CheckTickRangeStatus
 from ...utils.data import FeeTierMetrics, FeeTierComparison
@@ -192,17 +192,16 @@ class CompareFeeTiers:
                 candidate's position in the input list for debuggability.
         """
 
+        for i, c in enumerate(candidates):
+            require_pool_type(
+                "CompareFeeTiers", c.lp, (UNISWAP_V3,),
+                "V3 only; see candidate {}. Other pool types have no "
+                "fee tiers to compare.".format(i))
+
         first_token0 = candidates[0].lp.token0
         first_token1 = candidates[0].lp.token1
 
         for i, c in enumerate(candidates):
-            if c.lp.version != UniswapExchangeData.VERSION_V3:
-                raise ValueError(
-                    "CompareFeeTiers: candidate {} has version {!r}; "
-                    "V3 only. V2 pools have a single hard-coded fee "
-                    "and no tiers to compare.".format(i, c.lp.version)
-                )
-
             if c.lp.token0 != first_token0 or c.lp.token1 != first_token1:
                 raise ValueError(
                     "CompareFeeTiers: candidate {} has pair {}/{}, "

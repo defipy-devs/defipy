@@ -282,6 +282,7 @@ def test_balancer_built_lp_matches_fixture(balancer_setup):
         decimals0=18,
         decimals1=18,
     )
+    spec.swap_fee_raw = 25 * 10**14    # the fixture's 0.25%
     client = build_fake_client(
         pool=spec,
         tokens=[
@@ -349,3 +350,15 @@ def test_balancer_chain_id_cached_across_snapshots():
     provider.snapshot(_bal_pool_id())
     provider.snapshot(_bal_pool_id())
     assert client._w3.eth._chain_id_reads == 1
+
+
+def test_balancer_twin_uses_the_pools_own_fee():
+    """The swap fee is read on-chain and reaches the built pool."""
+    spec = canonical_bal_weth_balancer_spec()
+    spec.swap_fee_raw = 10**16    # 1%
+    client = build_fake_client(
+        pool=spec, tokens=canonical_bal_weth_token_specs(),
+    )
+    snap = LiveProvider._with_client(client).snapshot(_bal_pool_id())
+    assert snap.fee == 0.01
+    assert StateTwinBuilder().build(snap).fee == 0.01

@@ -19,8 +19,9 @@
 import math
 
 from uniswappy.analytics.risk import UniswapImpLoss
-from uniswappy.utils.data import UniswapExchangeData
 from uniswappy.utils.tools.v3 import TickMath
+from uniswappy.utils.data import UniswapExchangeData
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import BreakEvenAlphas
 
 
@@ -120,6 +121,9 @@ class FindBreakEvenPrice:
                 If lp_init_amt <= 0, fee_income < 0, or a V3 pool's
                 price is not inside the position's range.
         """
+
+        require_pool_type(
+            "FindBreakEvenPrice", lp, (UNISWAP_V2, UNISWAP_V3))
 
         if lp_init_amt <= 0:
             raise ValueError(

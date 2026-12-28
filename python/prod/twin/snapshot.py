@@ -132,6 +132,9 @@ class BalancerPoolSnapshot(PoolSnapshot):
     # BAL_POOL_SHARES_INIT default so built pools behave identically
     # to balancer_setup fixtures.
     pool_shares_init: float = 100.0
+    # Swap fee as a fraction (0.003 = 0.3%). LiveProvider reads the pool's
+    # own; None builds the pool at balancerpy's default, 0.25%.
+    fee: float | None = None
 
     def __post_init__(self):
         self.protocol = "balancer"
@@ -152,6 +155,9 @@ class StableswapPoolSnapshot(PoolSnapshot):
     # treated at 18 decimals internally by stableswappy's rate-table
     # convention. Matching conftest's SERC20(..., 18) construction.
     decimals: int = 18
+    # Swap fee as a fraction (0.0004 = 0.04%). LiveProvider reads the pool's
+    # own; None builds the pool at stableswappy's default, 0.01%.
+    fee: float | None = None
 
     def __post_init__(self):
         self.protocol = "stableswap"

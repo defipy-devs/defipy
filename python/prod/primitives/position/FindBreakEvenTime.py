@@ -18,6 +18,7 @@
 
 from .AnalyzePosition import AnalyzePosition
 
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import BreakEvenTime
 
 
@@ -164,6 +165,9 @@ class FindBreakEvenTime:
             ValueError
                 If holding_period_days is None or <= 0.
         """
+
+        require_pool_type(
+            "FindBreakEvenTime", lp, (UNISWAP_V2, UNISWAP_V3))
 
         if holding_period_days is None or holding_period_days <= 0:
             raise ValueError(

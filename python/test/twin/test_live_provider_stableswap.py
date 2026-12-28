@@ -339,3 +339,15 @@ def test_stableswap_chain_id_cached_across_snapshots():
     provider.snapshot(_ss_pool_id(), n_coins=2)
     provider.snapshot(_ss_pool_id(), n_coins=2)
     assert client._w3.eth._chain_id_reads == 1
+
+
+def test_stableswap_twin_uses_the_pools_own_fee():
+    """The swap fee is read on-chain and reaches the pool math exactly."""
+    spec = canonical_usdc_dai_curve_spec()
+    spec.fee = 3_999_999
+    client = build_fake_client(
+        pool=spec, tokens=canonical_usdc_dai_curve_token_specs(),
+    )
+    snap = LiveProvider._with_client(client).snapshot(_ss_pool_id())
+    assert snap.fee == 3_999_999 / 1e10
+    assert StateTwinBuilder().build(snap).math_pool.fee == 3_999_999
