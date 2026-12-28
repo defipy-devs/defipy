@@ -10,6 +10,17 @@ and the GitHub releases page.
 
 ---
 
+## [2.3.1] — 2026-12-28
+
+Requires `uniswappy >= 1.7.13`. The limit on large trades in live V3 pools,
+listed under 2.3.0, still applies.
+
+### Fixed
+
+- **`WithdrawSwap` on V3** pays the requested amount when its swap crosses a
+  tick. It could pay too little or too much (790 for a request of 800 in one
+  test).
+
 ## [2.3.0] — 2026-12-28
 
 Every primitive now either returns a correct result for a pool type or raises
