@@ -14,7 +14,8 @@ and the GitHub releases page.
 
 Every primitive now either returns a correct result for a pool type or raises
 one clear error, and live Balancer and Stableswap twins charge the pool's real
-swap fee. Requires `balancerpy >= 1.2.0` and `stableswappy >= 1.2.0`.
+swap fee. Requires `uniswappy >= 1.7.12`, `balancerpy >= 1.2.0` and
+`stableswappy >= 1.2.0`.
 
 ### Added
 
@@ -39,13 +40,17 @@ swap fee. Requires `balancerpy >= 1.2.0` and `stableswappy >= 1.2.0`.
   not raw 18-decimal integers. `DetectRugSignals` passes them on.
 - **`AggregatePortfolio`** converts Balancer positions to the first token before
   adding them up. It added second-token values as if they were first-token.
+- **V3 quotes** follow a trade across ticks and keep their precision on small
+  trades. `CalculateSlippage` and `DetectMEV` were 2-3% off in a test that
+  crossed a tick, and `SwapDeposit` could leave part of a large deposit out of
+  the position.
+- **`CalculateSlippage.price_impact_pct` on V3** is the pool's actual price move.
+  It ignored tick crossings (3.7% for a real 15.3% in one test) and counted the
+  fee as part of the pool's liquidity.
+- **`CalculateSlippage` and `DetectMEV` on V3** work without `lwr_tick` and
+  `upr_tick`, where they raised `TypeError`.
 - **README and notebooks** read the RPC URL from `DEFIPY_LIVE_RPC`; they
   contained API keys.
-
-### Known issues
-
-- `CalculateSlippage` and `DetectMEV` on V3 misquote trades that cross an
-  initialized tick. The cause is in `uniswappy`; `Swap` is exact.
 
 ## [2.2.5] — 2026-12-26
 

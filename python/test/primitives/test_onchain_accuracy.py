@@ -16,9 +16,7 @@ Swap output, Balancer: 3e-14 of the output balance. The contract adds up to
     of a 1e-14 error in the power itself; the library rounds neither way.
 Price moves: REL_MOVE = 1e-12 relative on value, ABS_IL = 1e-12 on IL.
     These are float formulas compared with integer balances.
-
-Known mismatches are marked xfail(strict=True) at the same tolerance as
-everything else, so fixing one turns the suite red until the mark is removed.
+Price impact: ABS_IMPACT = 1e-15 absolute, as it is a fraction of 1.
 """
 
 from decimal import Decimal, getcontext
@@ -43,14 +41,8 @@ from . import _onchain_reference as ref
 REL_FLOAT = 1e-15
 REL_MOVE = 1e-12
 ABS_IL = 1e-12
+ABS_IMPACT = 1e-15
 BALANCER_POW_ERROR = 3e-14
-
-V3_QUOTE_ROUNDING = pytest.mark.xfail(strict=True, reason=(
-    "uniswappy UniV3Helper.quote takes the difference of two nearly equal "
-    "floats, losing digits on small trades (up to 5e-11 relative)"))
-V3_QUOTE_TICKS = pytest.mark.xfail(strict=True, reason=(
-    "uniswappy UniV3Helper.quote assumes the active liquidity never changes, "
-    "so a quote that crosses a tick is wrong (2-3% here); Swap is exact"))
 
 WEI = 10 ** 18
 # Fractions of the input reserve
@@ -197,16 +189,8 @@ def test_v3_swap(side, size, fee, spacing):
 
 
 @pytest.mark.parametrize("primitive", ["DetectMEV", "CalculateSlippage"])
-@pytest.mark.parametrize("side,size", [
-    pytest.param(0, SIZES[0], marks=V3_QUOTE_ROUNDING),
-    pytest.param(0, SIZES[1], marks=V3_QUOTE_ROUNDING),
-    (0, SIZES[2]),
-    (0, SIZES[3]),
-    pytest.param(1, SIZES[0], marks=V3_QUOTE_ROUNDING),
-    pytest.param(1, SIZES[1], marks=V3_QUOTE_ROUNDING),
-    pytest.param(1, SIZES[2], marks=V3_QUOTE_ROUNDING),
-    (1, SIZES[3]),
-])
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("side", [0, 1])
 def test_v3_quote(side, size, primitive):
     """The read-only quote the primitives use, against the same reference."""
     lp = build_v3()
@@ -252,12 +236,50 @@ def test_v3_swap_across_ticks(side):
     assert int(lp.liquidity) == want_liquidity
 
 
-@V3_QUOTE_TICKS
 @pytest.mark.parametrize("side", [0, 1])
 def test_v3_quote_across_ticks(side):
     lp, token, amount, (want, _, _) = two_range_pool(side)
     got = DetectMEV().apply(lp, token, amount, 0.0, -887220, 887220)
     assert_rel(got.theoretical_output, want, REL_FLOAT)
+
+
+def impact(side, root, new_root):
+    """Fall in the price of the token paid in, from two sqrtPriceX96."""
+    ratio = Fraction(new_root, root) if side == 0 else Fraction(root, new_root)
+    return 1 - ratio ** 2
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("side", [0, 1])
+def test_v3_price_impact(side, size):
+    lp = build_v3()
+    base, root = int(lp.liquidity), int(lp.slot0.sqrtPriceX96)
+    amount = (1234.5 if side == 0 else 2345678.75) * float(size)
+    _, new_root, _ = ref.v3_swap(
+        wei(amount), side == 0, root, base, 3000,
+        {-887220: base, 887220: -base})
+    got = CalculateSlippage().apply(lp, uni_tokens(lp)[side], amount)
+    want = impact(side, root, new_root)
+    assert abs(Fraction(got.price_impact_pct) - want) <= ABS_IMPACT
+
+
+@pytest.mark.parametrize("side", [0, 1])
+def test_v3_price_impact_across_ticks(side):
+    lp, token, amount, (_, new_root, _) = two_range_pool(side)
+    want = impact(side, int(lp.slot0.sqrtPriceX96), new_root)
+    got = CalculateSlippage().apply(lp, token, amount)
+    assert abs(Fraction(got.price_impact_pct) - want) <= ABS_IMPACT
+
+
+@pytest.mark.parametrize("side", [0, 1])
+def test_v3_trade_primitives_need_no_ticks(side):
+    lp, token, amount, _ = two_range_pool(side)
+    ticks = (-887220, 887220)
+    slippage, mev = CalculateSlippage(), DetectMEV()
+    assert slippage.apply(lp, token, amount) == slippage.apply(
+        lp, token, amount, *ticks)
+    assert mev.apply(lp, token, amount, 0.0) == mev.apply(
+        lp, token, amount, 0.0, *ticks)
 
 
 @pytest.mark.parametrize("w0", [0.5, 0.8, 0.3])

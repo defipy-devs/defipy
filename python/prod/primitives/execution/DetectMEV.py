@@ -64,14 +64,11 @@ class DetectMEV:
         territory), not an AMM-math concern.
 
         V2 and V3 both supported. LPQuote dispatches to the correct
-        invariant: V2's constant-product-with-fee, or V3's in-range
-        virtual-reserves quote. Fees are included in theoretical_output
+        invariant: V2's constant-product-with-fee, or V3's tick-by-tick
+        quote. Fees are included in theoretical_output
         on both sides, matching what get_amount_out / UniV3Helper.quote
         actually return on-chain — so the comparison is apples-to-apples.
-        For large V3 trades that cross tick boundaries, theoretical_output
-        inherits LPQuote's in-tick approximation; very large trades may
-        show an apparent "underdelivery" that's really just the quote's
-        single-tick assumption breaking down. Flagged in the scope notes.
+        V3 trades that cross ticks are followed across them, as Swap does.
 
         Threshold convention. frontrun_threshold_bps defaults to 50 bps.
         Only underdelivery with magnitude above threshold fires
