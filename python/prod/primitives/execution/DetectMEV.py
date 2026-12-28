@@ -18,6 +18,7 @@
 
 from uniswappy.cpt.quote import LPQuote
 
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import MEVDetectionResult
 
 
@@ -155,6 +156,9 @@ class DetectMEV:
                 If amount_in <= 0, actual_output < 0, or token_in is
                 not in the pool.
         """
+
+        require_pool_type(
+            "DetectMEV", lp, (UNISWAP_V2, UNISWAP_V3))
 
         if amount_in <= 0:
             raise ValueError(

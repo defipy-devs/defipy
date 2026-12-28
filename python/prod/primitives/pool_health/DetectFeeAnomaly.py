@@ -16,8 +16,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-from uniswappy.utils.data import UniswapExchangeData
 
+from ..errors import require_pool_type, UNISWAP_V2
 from ...utils.data import FeeAnomalyResult
 
 
@@ -186,13 +186,10 @@ class DetectFeeAnomaly:
         """
 
         # Scope: V2 only. V3 and other protocols are out of scope for v1.
-        if lp.version != UniswapExchangeData.VERSION_V2:
-            raise ValueError(
-                "DetectFeeAnomaly v1: only V2 pools supported; got "
-                "version {!r}. V3 fee-anomaly detection requires a "
-                "non-mutating quote path that honors lp.fee; tracked "
-                "for a future release.".format(lp.version)
-            )
+        require_pool_type(
+            "DetectFeeAnomaly", lp, (UNISWAP_V2,),
+            "v1: only V2 pools supported. V3 fee-anomaly detection "
+            "requires a non-mutating quote path that honors lp.fee.")
 
         # Validate token_in.
         if token_in.token_name not in (lp.token0, lp.token1):

@@ -18,6 +18,7 @@
 
 from uniswappy.analytics.risk import UniswapImpLoss
 from uniswappy.utils.data import UniswapExchangeData
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import PositionAnalysis
 
 
@@ -86,6 +87,11 @@ class AnalyzePosition:
                 hold_value, il_percentage, il_with_fees, fee_income,
                 net_pnl, real_apr, and diagnosis.
         """
+
+        require_pool_type(
+            "AnalyzePosition", lp, (UNISWAP_V2, UNISWAP_V3),
+            "For Balancer use AnalyzeBalancerPosition; for stableswap "
+            "use AnalyzeStableswapPosition.")
 
         tokens = lp.factory.token_from_exchange[lp.name]
         x_tkn = tokens[lp.token0]

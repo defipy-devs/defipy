@@ -61,6 +61,11 @@ class AggregatePortfolio:
         have ETH as token0. A portfolio mixing ETH/USDC and BTC/USDT
         does not — the "total" would conflate ETH-units and BTC-units.
 
+        Balancer values are converted. AnalyzeBalancerPosition reports in
+        opp-token units, so its values are divided by the pool's spot
+        price before being summed. PositionSummary.analysis still holds
+        the original, opp-denominated result.
+
         Stableswap numeraire subtlety: stableswap values are denominated
         at peg (1:1 across assets). When aggregating a stableswap
         position into a portfolio where the numeraire is something
@@ -184,10 +189,10 @@ class AggregatePortfolio:
         # numeraire-denominated scalars; unreachable stableswap
         # positions contribute 0 (enforced in _analyze_one).
         total_value = sum(
-            self._current_value(s) for s in summaries
+            self._current_value(p.lp, s) for p, s in zip(positions, summaries)
         )
         total_hold_value = sum(
-            self._hold_value(s) for s in summaries
+            self._hold_value(p.lp, s) for p, s in zip(positions, summaries)
         )
         total_fees = sum(s.fee_income for s in summaries)
         total_net_pnl = sum(s.net_pnl for s in summaries)
@@ -327,12 +332,29 @@ class AggregatePortfolio:
         return PositionSummary(
             name = display_name,
             protocol = protocol,
-            net_pnl = analysis.net_pnl,
+            net_pnl = self._base_units(p.lp, analysis, analysis.net_pnl),
             il_percentage = analysis.il_percentage,
-            fee_income = analysis.fee_income,
+            fee_income = self._base_units(
+                p.lp, analysis, analysis.fee_income),
             tokens = [analysis.base_tkn_name, analysis.opp_tkn_name],
             analysis = analysis,
         )
+
+    def _base_units(self, lp, analysis, opp_value):
+
+        """ _base_units
+
+            Convert a Balancer amount from opp-token units (what
+            AnalyzeBalancerPosition reports) to base-token units (the
+            portfolio numeraire), at the pool's current spot price.
+        """
+
+        base, opp = analysis.base_tkn_name, analysis.opp_tkn_name
+        spot = (
+            (lp.tkn_reserves[opp] / lp.tkn_weights[opp])
+            / (lp.tkn_reserves[base] / lp.tkn_weights[base])
+        )
+        return float(opp_value / spot)
 
     def _analyze_stableswap(self, p, protocol):
 
@@ -374,7 +396,7 @@ class AggregatePortfolio:
 
     # ─── Scalar extractors ──────────────────────────────────────────────
 
-    def _current_value(self, summary):
+    def _current_value(self, lp, summary):
 
         """ _current_value
 
@@ -385,10 +407,11 @@ class AggregatePortfolio:
         """
 
         a = summary.analysis
-        # All three analysis types carry current_value as a float.
+        if summary.protocol == "balancer":
+            return self._base_units(lp, a, a.current_value)
         return float(a.current_value)
 
-    def _hold_value(self, summary):
+    def _hold_value(self, lp, summary):
 
         """ _hold_value
 
@@ -396,6 +419,8 @@ class AggregatePortfolio:
         """
 
         a = summary.analysis
+        if summary.protocol == "balancer":
+            return self._base_units(lp, a, a.hold_value)
         return float(a.hold_value)
 
     # ─── Shared-exposure detection ──────────────────────────────────────

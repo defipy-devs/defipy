@@ -18,11 +18,11 @@
 
 import math as _math
 
-from stableswappy.cst.exchg import StableswapExchange
 from stableswappy.analytics.risk import (
     StableswapImpLoss, DepegUnreachableError,
 )
 
+from ..errors import require_pool_type, STABLESWAP
 from ...utils.data import DepegRiskAssessment, DepegScenario
 
 
@@ -114,12 +114,10 @@ class AssessDepegRisk:
             DepegRiskAssessment
         """
 
-        if not isinstance(lp, StableswapExchange):
-            raise ValueError(
-                "AssessDepegRisk: lp must be a StableswapExchange; "
-                "got {}. For V2/V3 price-move scenarios, use "
-                "SimulatePriceMove.".format(type(lp).__name__)
-            )
+        require_pool_type(
+            "AssessDepegRisk", lp, (STABLESWAP,),
+            "Needs a StableswapExchange. For V2/V3 price-move "
+            "scenarios, use SimulatePriceMove.")
 
         if lp_init_amt <= 0:
             raise ValueError(

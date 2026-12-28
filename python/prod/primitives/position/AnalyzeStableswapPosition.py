@@ -16,11 +16,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-from stableswappy.cst.exchg import StableswapExchange
 from stableswappy.analytics.risk import (
     StableswapImpLoss, DepegUnreachableError,
 )
 
+from ..errors import require_pool_type, STABLESWAP
 from ...utils.data import StableswapPositionAnalysis
 
 
@@ -142,13 +142,10 @@ class AnalyzeStableswapPosition:
                 pools or uninitialized math_pool.
         """
 
-        if not isinstance(lp, StableswapExchange):
-            raise ValueError(
-                "AnalyzeStableswapPosition: lp must be a "
-                "StableswapExchange; got {}. For V2/V3 pools use "
-                "AnalyzePosition; for Balancer use "
-                "AnalyzeBalancerPosition.".format(type(lp).__name__)
-            )
+        require_pool_type(
+            "AnalyzeStableswapPosition", lp, (STABLESWAP,),
+            "Needs a StableswapExchange. For V2/V3 pools use "
+            "AnalyzePosition; for Balancer use AnalyzeBalancerPosition.")
 
         if not isinstance(entry_amounts, (list, tuple)):
             raise ValueError(

@@ -16,9 +16,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-from balancerpy.cwpt.exchg import BalancerExchange
 from balancerpy.analytics.risk import BalancerImpLoss
 
+from ..errors import require_pool_type, BALANCER
 from ...utils.data import BalancerPriceMoveScenario
 
 
@@ -119,14 +119,11 @@ class SimulateBalancerPriceMove:
                 from BalancerImpLoss for non-2-asset pools.
         """
 
-        if not isinstance(lp, BalancerExchange):
-            raise ValueError(
-                "SimulateBalancerPriceMove: lp must be a BalancerExchange; "
-                "got {}. For V2/V3 pools use SimulatePriceMove; for "
-                "stableswap use SimulateStableswapPriceMove.".format(
-                    type(lp).__name__
-                )
-            )
+        require_pool_type(
+            "SimulateBalancerPriceMove", lp, (BALANCER,),
+            "Needs a BalancerExchange. For V2/V3 pools use "
+            "SimulatePriceMove; for stableswap use "
+            "SimulateStableswapPriceMove.")
 
         if price_change_pct <= -1.0:
             raise ValueError(

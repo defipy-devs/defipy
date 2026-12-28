@@ -18,6 +18,7 @@
 
 from uniswappy.cpt.quote import LPQuote
 from uniswappy.utils.data import UniswapExchangeData
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import SlippageAnalysis
 
 
@@ -115,6 +116,9 @@ class CalculateSlippage:
             ValueError
                 If amount_in <= 0 or token_in is not a token in lp's pair.
         """
+
+        require_pool_type(
+            "CalculateSlippage", lp, (UNISWAP_V2, UNISWAP_V3))
 
         if amount_in <= 0:
             raise ValueError(

@@ -17,6 +17,7 @@
 # limitations under the License
 
 from .CheckPoolHealth import CheckPoolHealth
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import RugSignalReport
 
 
@@ -137,6 +138,9 @@ class DetectRugSignals:
                 lp_concentration_threshold must be in (0, 1];
                 tvl_floor must be >= 0.
         """
+
+        require_pool_type(
+            "DetectRugSignals", lp, (UNISWAP_V2, UNISWAP_V3))
 
         if not (0 < lp_concentration_threshold <= 1):
             raise ValueError(

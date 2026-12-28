@@ -17,9 +17,9 @@
 # limitations under the License
 
 from uniswappy.analytics.risk import UniswapImpLoss
-from uniswappy.utils.data import UniswapExchangeData
 from uniswappy.utils.tools.v3 import TickMath
 
+from ..errors import require_pool_type, UNISWAP_V3
 from ...utils.data import (
     RangeMetrics,
     TickRangeEvaluation,
@@ -177,12 +177,9 @@ class EvaluateTickRanges:
                 of bounds.
         """
 
-        if lp.version != UniswapExchangeData.VERSION_V3:
-            raise ValueError(
-                "EvaluateTickRanges: V3 only; got version {!r}. V2 "
-                "pools have no tick mechanics; tick-range questions "
-                "don't apply.".format(lp.version)
-            )
+        require_pool_type(
+            "EvaluateTickRanges", lp, (UNISWAP_V3,),
+            "V3 only: other pool types have no tick mechanics.")
 
         if not candidates:
             raise ValueError(

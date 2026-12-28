@@ -18,6 +18,7 @@
 
 from uniswappy.analytics.risk import UniswapImpLoss
 from uniswappy.utils.data import UniswapExchangeData
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import PriceMoveScenario
 
 
@@ -109,6 +110,11 @@ class SimulatePriceMove:
             ValueError
                 If price_change_pct <= -1.0 or position_size_lp <= 0.
         """
+
+        require_pool_type(
+            "SimulatePriceMove", lp, (UNISWAP_V2, UNISWAP_V3),
+            "For Balancer use SimulateBalancerPriceMove; for stableswap"
+            " use SimulateStableswapPriceMove.")
 
         if price_change_pct <= -1.0:
             raise ValueError(

@@ -16,11 +16,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License
 
-from stableswappy.cst.exchg import StableswapExchange
 from stableswappy.analytics.risk import (
     StableswapImpLoss, DepegUnreachableError,
 )
 
+from ..errors import require_pool_type, STABLESWAP
 from ...utils.data import StableswapPriceMoveScenario
 
 
@@ -28,6 +28,11 @@ from ...utils.data import StableswapPriceMoveScenario
 # AnalyzeStableswapPosition's _AT_PEG_TOL so the two primitives
 # behave identically at the balanced-pool boundary.
 _AT_PEG_TOL = 1e-12
+
+# How far the pool's current alpha may sit from 1.0. IL is quadratic in
+# the deviation, so this keeps the error from treating the pool as
+# balanced far below 1e-9.
+_OFF_PEG_TOL = 1e-6
 
 
 class SimulateStableswapPriceMove:
@@ -63,16 +68,13 @@ class SimulateStableswapPriceMove:
         Alpha derivation at current state
         ---------------------------------
         Stableswap's "alpha" is the ratio of one asset's price to peg.
-        At a balanced pool this is 1.0 (dydx = 1.0). At a depegged
-        pool it's whatever dydx reads. The simulation scales the
-        current alpha by (1 + price_change_pct): from a balanced
-        pool, a 5% shock means alpha moves from 1.0 to 1.05; from a
-        pool at dydx = 0.98, a -2% shock means alpha moves to
-        0.98 * 0.98 = 0.9604.
+        At a balanced pool this is 1.0 (dydx = 1.0), and a 5% shock
+        moves it to 1.05.
 
-        Simulating "from here" this way lets the caller probe how
-        bad things could get given the pool's current state, without
-        having to pretend the pool is balanced first.
+        Off-peg pools are rejected. StableswapImpLoss measures IL from
+        a balanced pool, so applying it to a pool that is already off
+        peg would count the existing depeg twice (a 0% move would
+        report a loss). Such pools raise ValueError.
 
         Unreachable-alpha handling
         --------------------------
@@ -129,17 +131,16 @@ class SimulateStableswapPriceMove:
             ------
             ValueError
                 If lp is not a StableswapExchange, if price_change_pct
-                <= -1.0, or if lp_init_amt <= 0. Propagated errors
+                <= -1.0, if lp_init_amt <= 0, or if the pool is
+                already off peg. Propagated errors
                 from StableswapImpLoss for non-2-asset pools.
         """
 
-        if not isinstance(lp, StableswapExchange):
-            raise ValueError(
-                "SimulateStableswapPriceMove: lp must be a "
-                "StableswapExchange; got {}. For V2/V3 use "
-                "SimulatePriceMove; for Balancer use "
-                "SimulateBalancerPriceMove.".format(type(lp).__name__)
-            )
+        require_pool_type(
+            "SimulateStableswapPriceMove", lp, (STABLESWAP,),
+            "Needs a StableswapExchange. For V2/V3 use "
+            "SimulatePriceMove; for Balancer use "
+            "SimulateBalancerPriceMove.")
 
         if price_change_pct <= -1.0:
             raise ValueError(
@@ -173,6 +174,15 @@ class SimulateStableswapPriceMove:
             current_alpha = 1.0
         else:
             current_alpha = float(dydx)
+
+        # calc_iloss measures IL from a balanced pool, so applying it to
+        # an off-peg pool would count the existing depeg a second time.
+        if abs(1.0 - current_alpha) > _OFF_PEG_TOL:
+            raise ValueError(
+                "SimulateStableswapPriceMove: not supported for a pool that "
+                "is already off peg (current alpha {:.6g}); the simulation "
+                "is only defined from a balanced pool.".format(current_alpha)
+            )
 
         # Simulated alpha: scale the current alpha by (1 + shock).
         # For a balanced pool this is just (1 + shock); for a pool

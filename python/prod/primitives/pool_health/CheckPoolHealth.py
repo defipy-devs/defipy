@@ -17,6 +17,7 @@
 # limitations under the License
 
 from uniswappy.utils.data import UniswapExchangeData
+from ..errors import require_pool_type, UNISWAP_V2, UNISWAP_V3
 from ...utils.data import PoolHealth
 
 
@@ -103,6 +104,9 @@ class CheckPoolHealth:
                 If recent_window <= 0.
         """
 
+        require_pool_type(
+            "CheckPoolHealth", lp, (UNISWAP_V2, UNISWAP_V3))
+
         if recent_window <= 0:
             raise ValueError(
                 "CheckPoolHealth: recent_window must be > 0; "
@@ -134,10 +138,13 @@ class CheckPoolHealth:
             tvl_in_token0 = reserve0
             tvl_in_token1 = reserve1
 
-        # Accumulated fees. Both V2 and V3 keep collected_fee* in human
-        # units already.
+        # Accumulated fees, in human units. V3 keeps collected_fee* in
+        # human units already; V2 keeps it in machine units.
         total_fee0 = lp.collected_fee0
         total_fee1 = lp.collected_fee1
+        if lp.version == UniswapExchangeData.VERSION_V2:
+            total_fee0 = lp.convert_to_human(total_fee0)
+            total_fee1 = lp.convert_to_human(total_fee1)
 
         # Provenance gate. A twin built from a single-block live snapshot
         # (LiveProvider read path) carries no swap/event replay and no
