@@ -95,8 +95,9 @@ class SimulateStableswapPriceMove:
 
         Numeraire convention
         --------------------
-        Values in peg numeraire (tokens 1:1). Matches
-        StableswapImpLoss.hold_value() and AnalyzeStableswapPosition.
+        Values are in units of the second token. The first token is
+        valued at the simulated alpha, so new_value includes the price
+        move as well as the IL. Matches AssessDepegRisk.
     """
 
     def __init__(self):
@@ -218,16 +219,12 @@ class SimulateStableswapPriceMove:
                 value_change_pct = None,
             )
 
-        # Reachable path. Stableswap's natural hold counterfactual at
-        # peg numeraire is just the sum — unchanged across price moves
-        # (stables are valued 1:1 at peg regardless of which one moves).
-        # So hold_value_at_new == current_value, and
-        # new_value = current_value * (1 + IL).
-        #
-        # This is a clean consequence of the peg numeraire: unlike
-        # V2/V3 or Balancer (where hold_value shifts with the new
-        # price), stableswap's hold_value is simulation-invariant.
-        new_value = current_value * (1.0 + il_at_new_price)
+        # Reachable path. The first token is now worth new_alpha of the
+        # second, so holding the (balanced) entry amounts is worth
+        # current_value * (1 + new_alpha) / 2. Same valuation as
+        # AssessDepegRisk.
+        hold_value_at_new = current_value * (1.0 + new_alpha) / 2.0
+        new_value = hold_value_at_new * (1.0 + il_at_new_price)
 
         if current_value > 0:
             value_change_pct = (new_value - current_value) / current_value

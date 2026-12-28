@@ -51,10 +51,6 @@ V3_QUOTE_ROUNDING = pytest.mark.xfail(strict=True, reason=(
 V3_QUOTE_TICKS = pytest.mark.xfail(strict=True, reason=(
     "uniswappy UniV3Helper.quote assumes the active liquidity never changes, "
     "so a quote that crosses a tick is wrong (2-3% here); Swap is exact"))
-STABLESWAP_VALUE = pytest.mark.xfail(strict=True, reason=(
-    "SimulateStableswapPriceMove.new_value applies IL to the value at the "
-    "old price, leaving out the price move itself (1% low or high at a 2% "
-    "move); AssessDepegRisk gets the same scenario right"))
 
 WEI = 10 ** 18
 # Fractions of the input reserve
@@ -418,7 +414,6 @@ def test_stableswap_price_move_il(move, amp):
     assert abs(got.il_at_new_price - float(value / hold - 1)) <= ABS_IL
 
 
-@STABLESWAP_VALUE
 @pytest.mark.parametrize("amp", [10, 100])
 @pytest.mark.parametrize("move", STABLE_MOVES)
 def test_stableswap_price_move_value(move, amp):

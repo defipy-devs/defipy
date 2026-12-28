@@ -26,9 +26,8 @@ class StableswapPriceMoveScenario:
     stableswap pool.
 
     Produced by SimulateStableswapPriceMove. All values measured against
-    the current LP state. Values are denominated at peg (sum across
-    tokens valued 1:1), matching AnalyzeStableswapPosition and
-    StableswapImpLoss.
+    the current LP state. Values are in units of the second token, with
+    the first valued at the simulated alpha, matching AssessDepegRisk.
 
     The `A` field distinguishes this from the V2/V3 and Balancer
     scenarios: stableswap IL depends heavily on the amplification
@@ -61,7 +60,7 @@ class StableswapPriceMoveScenario:
         is symmetric around peg (0.95 and 1.05 produce the same
         magnitude).
     new_value : Optional[float]
-        Position value at the simulated price, in peg-numeraire units.
+        Position value at the simulated price, in second-token units.
         None when the simulated alpha is unreachable.
     il_at_new_price : Optional[float]
         Impermanent loss at the simulated price, as a fraction. None
@@ -71,8 +70,8 @@ class StableswapPriceMoveScenario:
         siblings and AnalyzeStableswapPosition's no-fee-attribution
         scope.
     value_change_pct : Optional[float]
-        Fractional change in position value from current to simulated.
-        None when unreachable.
+        Fractional change in position value from current to simulated,
+        including both the price move and the IL. None when unreachable.
     """
     token_names: List[str]
     A: int

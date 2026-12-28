@@ -311,7 +311,7 @@ DeFiPy ships ~1,140 tests across primitives, tools, twin, packaging, and the MCP
 
     pytest python/test/ -v
 
-Expect ~1,096 passed, 24 skipped and 20 expected failures. The expected failures are known differences from the on-chain contract math, listed in [`test_onchain_accuracy.py`](./python/test/primitives/test_onchain_accuracy.py). The skipped tests are the live-RPC suites, gated by the `DEFIPY_LIVE_RPC` environment variable. They run against real mainnet pools and aren't part of the default suite to keep CI deterministic.
+Expect ~1,104 passed, 24 skipped and 12 expected failures. The expected failures are known differences from the on-chain contract math, listed in [`test_onchain_accuracy.py`](./python/test/primitives/test_onchain_accuracy.py). The skipped tests are the live-RPC suites, gated by the `DEFIPY_LIVE_RPC` environment variable. They run against real mainnet pools and aren't part of the default suite to keep CI deterministic.
 
 Run just the primitive suite (no MCP or twin dependencies):
 
