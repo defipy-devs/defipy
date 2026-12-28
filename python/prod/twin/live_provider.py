@@ -519,9 +519,10 @@ class LiveProvider(StateTwinProvider):
             (addr, "getPoolId()", [], [], ["bytes32"]),
             (addr, "getVault()", [], [], ["address"]),
             (addr, "getNormalizedWeights()", [], [], ["uint256[]"]),
+            (addr, "getSwapFeePercentage()", [], [], ["uint256"]),
             (_rpc.MULTICALL3_ADDRESS, "getCurrentBlockTimestamp()", [], [], ["uint256"]),
         ]
-        pool_id, vault_addr, norm_weights, timestamp = _rpc.multicall_aggregate3_args(
+        pool_id, vault_addr, norm_weights, fee_raw, timestamp = _rpc.multicall_aggregate3_args(
             w3, rt1_calls, block_number,
         )
         timestamp = int(timestamp)
@@ -569,6 +570,7 @@ class LiveProvider(StateTwinProvider):
             reserve1 = reserve1,
             weight0 = weight0,
             weight1 = weight1,
+            fee = int(fee_raw) / 1e18,
             block_number = block_number,
             timestamp = timestamp,
             chain_id = chain_id,
@@ -597,13 +599,14 @@ class LiveProvider(StateTwinProvider):
         if n_coins is None:
             n_coins = self._probe_curve_coin_count(w3, addr, block_number)
 
-        # Main read — A(), coins(i)/balances(i) per coin, block
+        # Main read — A(), coins(i)/balances(i) per coin, fee(), block
         # timestamp, one pinned batch. A() is the human amplification
         # coefficient (matches stableswappy's A); do not read A_precise().
         calls = [(addr, "A()", [], [], ["uint256"])]
         for i in range(n_coins):
             calls.append((addr, "coins(uint256)", ["uint256"], [i], ["address"]))
             calls.append((addr, "balances(uint256)", ["uint256"], [i], ["uint256"]))
+        calls.append((addr, "fee()", [], [], ["uint256"]))
         calls.append(
             (_rpc.MULTICALL3_ADDRESS, "getCurrentBlockTimestamp()", [], [], ["uint256"])
         )
@@ -612,6 +615,7 @@ class LiveProvider(StateTwinProvider):
         A_human = int(results[0])
         coin_addrs = [results[1 + 2 * i] for i in range(n_coins)]
         balances_raw = [int(results[2 + 2 * i]) for i in range(n_coins)]
+        fee = int(results[-2]) / 1e10    # Curve fees are out of 10**10
         timestamp = int(results[-1])
 
         # Per-token metadata at "latest" (same caveat as V2/V3/Balancer).
@@ -631,6 +635,7 @@ class LiveProvider(StateTwinProvider):
             token_names = token_names,
             reserves = reserves,
             A = A_human,
+            fee = fee,
             decimals = 18,
             block_number = block_number,
             timestamp = timestamp,

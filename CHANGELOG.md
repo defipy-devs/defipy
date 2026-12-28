@@ -10,6 +10,43 @@ and the GitHub releases page.
 
 ---
 
+## [2.3.0] — Unreleased
+
+Every primitive now either returns a correct result for a pool type or raises
+one clear error, and live Balancer and Stableswap twins charge the pool's real
+swap fee. Requires `balancerpy >= 1.2.0` and `stableswappy >= 1.2.0`.
+
+### Added
+
+- **`UnsupportedPoolTypeError`**, a `ValueError`, raised by every primitive that
+  doesn't support a pool type. Many crashed with `AttributeError`. The README
+  has a table of what supports what.
+- **`fee` on `BalancerPoolSnapshot` and `StableswapPoolSnapshot`**, as a
+  fraction. `None` keeps the old defaults, 0.25% and 0.01%.
+- **Tests against the on-chain contract math** for swaps and price moves on all
+  four pool types, and a matrix of every primitive against every pool type.
+
+### Fixed
+
+- **`LiveProvider` reads the swap fee of Balancer and Stableswap pools.** Twins
+  charged 0.25% and 0.01% whatever the pool's real fee was.
+- **`SimulateStableswapPriceMove.new_value`** includes the price move, in units
+  of the second token, as `AssessDepegRisk` does. It was about 1% off for a 2%
+  move. `value_change_pct` changes with it and can now be positive.
+- **`SimulateStableswapPriceMove`** raises `ValueError` for a pool that is
+  already off peg, where it counted the existing depeg twice.
+- **`CheckPoolHealth.total_fee0` and `total_fee1` on V2** are in token units,
+  not raw 18-decimal integers. `DetectRugSignals` passes them on.
+- **`AggregatePortfolio`** converts Balancer positions to the first token before
+  adding them up. It added second-token values as if they were first-token.
+- **README and notebooks** read the RPC URL from `DEFIPY_LIVE_RPC`; they
+  contained API keys.
+
+### Known issues
+
+- `CalculateSlippage` and `DetectMEV` on V3 misquote trades that cross an
+  initialized tick. The cause is in `uniswappy`; `Swap` is exact.
+
 ## [2.2.5] — 2026-12-26
 
 Corrects V3 withdrawals, single-token deposits and swaps when liquidity doesn't

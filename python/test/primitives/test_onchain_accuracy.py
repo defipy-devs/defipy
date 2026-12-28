@@ -95,17 +95,17 @@ def build_v3(fee=3000, spacing=60, **ticks):
         tick_spacing=spacing, **ticks))
 
 
-def build_balancer(w0):
+def build_balancer(w0, fee=None):
     return StateTwinBuilder().build(BalancerPoolSnapshot(
         pool_id="bal", token0_name="ETH", token1_name="DAI",
         reserve0=1234.5, reserve1=2345678.75,
-        weight0=w0, weight1=round(1 - w0, 2)))
+        weight0=w0, weight1=round(1 - w0, 2), fee=fee))
 
 
-def build_stableswap(amp, reserves=(1000000.0, 1000000.0)):
+def build_stableswap(amp, reserves=(1000000.0, 1000000.0), fee=None):
     return StateTwinBuilder().build(StableswapPoolSnapshot(
         pool_id="ss", token_names=["USDC", "DAI"],
-        reserves=list(reserves), A=amp))
+        reserves=list(reserves), A=amp, fee=fee))
 
 
 # ─── The reference itself ───────────────────────────────────────────────────
@@ -263,15 +263,18 @@ def test_v3_quote_across_ticks(side):
 @pytest.mark.parametrize("w0", [0.5, 0.8, 0.3])
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("side", [0, 1])
-def test_balancer_swap(side, size, w0):
-    lp = build_balancer(w0)
+@pytest.mark.parametrize("fee,raw_fee", [
+    (None, 25 * 10 ** 14), (0.0001, 10 ** 14), (0.003, 3 * 10 ** 15),
+    (0.1, 10 ** 17)])
+def test_balancer_swap(side, size, w0, fee, raw_fee):
+    lp = build_balancer(w0, fee)
     tokens = vault_tokens(lp)
     balances = [wei(b) for b in lp.tkn_reserves.values()]
     weights = [wei(w0), WEI - wei(w0)]
     amount = float(balances[side] * size / WEI)
     want = ref.balancer_out_given_in(
         wei(amount), balances[side], weights[side],
-        balances[1 - side], weights[1 - side], fee=25 * 10 ** 14)
+        balances[1 - side], weights[1 - side], fee=raw_fee)
 
     got = Swap().apply(lp, tokens[side], tokens[1 - side], "u", amount)
     err = abs(Fraction(float(got["tkn_out_amt"])) * WEI - want)
@@ -283,13 +286,15 @@ def test_balancer_swap(side, size, w0):
 @pytest.mark.parametrize("amp", [10, 100, 2000])
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("side", [0, 1])
-def test_stableswap_swap(side, size, amp, reserves):
-    lp = build_stableswap(amp, reserves)
+@pytest.mark.parametrize("fee,raw_fee", [
+    (None, 10 ** 6), (0.0004, 4 * 10 ** 6), (0.01, 10 ** 8)])
+def test_stableswap_swap(side, size, amp, reserves, fee, raw_fee):
+    lp = build_stableswap(amp, reserves, fee)
     tokens = vault_tokens(lp)
     balances = [int(b) for b in lp.math_pool.balances]
     amount = float(balances[side] * size / WEI)
     want = ref.curve_exchange(
-        side, 1 - side, wei(amount), balances, amp, fee=10 ** 6)
+        side, 1 - side, wei(amount), balances, amp, fee=raw_fee)
 
     got = Swap().apply(lp, tokens[side], tokens[1 - side], "u", amount)
     assert_rel(got["tkn_out_amt"], want, REL_FLOAT)

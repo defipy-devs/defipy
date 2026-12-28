@@ -4,6 +4,9 @@ with open('README.md') as f:
     long_description = f.read()
 
 setup(name='DeFiPy',
+      # 2.3.0: one clear error for unsupported pool types; live Balancer and
+      # Stableswap twins charge the pool's own swap fee. Requires
+      # balancerpy >= 1.2.0 and stableswappy >= 1.2.0.
       # 2.2.5: correct V3 withdrawals and deposits on concentrated ranges;
       #        requires uniswappy >= 1.7.11.
       # 2.2.4: correct V3 and Stableswap impermanent loss, V3 capital
@@ -29,7 +32,7 @@ setup(name='DeFiPy',
       # for the Balancer/Curve read ABIs. The LiveProvider read path now
       # covers V2, V3, Balancer, and Stableswap. Phases 1-3 of
       # DEFIPY_V2_2_LIVEPROVIDER_SPEC.md all shipped.
-      version='2.2.5',
+      version='2.3.0',
       description='Python SDK for Agentic DeFi',
       long_description=long_description,
       long_description_content_type="text/markdown",
@@ -90,8 +93,8 @@ setup(name='DeFiPy',
           'bokeh >= 3.3',
           # DeFiPy protocol packages
           'uniswappy >= 1.7.11',
-          'balancerpy >= 1.1.1',
-          'stableswappy >= 1.1.1',
+          'balancerpy >= 1.2.0',
+          'stableswappy >= 1.2.0',
       ],
       extras_require={
           # [chain]: canonical name for chain-reading optional deps.

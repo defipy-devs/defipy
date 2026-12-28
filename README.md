@@ -102,6 +102,7 @@ Limits within the supported pairs:
 
 * **Balancer and Stableswap** primitives take 2-asset pools. `LiveProvider` can build a 3-coin Stableswap twin, but the primitives reject it with a `ValueError`.
 * **`SimulateStableswapPriceMove`** needs a balanced pool and raises `ValueError` if the pool is already off peg, which most live pools are, at least slightly.
+* **Swap fees:** a live twin charges the pool's own fee. Balancer and Stableswap snapshots built without a `fee` use 0.25% and 0.01%.
 * **`CompareProtocols`** reports slippage as `None` for Balancer and Stableswap.
 * **`CalculateSlippage` and `DetectMEV`** on V3 assume the trade stays within the current liquidity range. A trade that crosses an initialized tick is misquoted; `Swap` handles the crossing.
 * **Value units differ:** `SimulatePriceMove` and `AnalyzePosition` report in token0, their Balancer counterparts in token1.
@@ -307,11 +308,11 @@ To construct a Uniswap V3 pool directly (outside MockProvider's canonical recipe
 
 ## 🧪 Tests
 
-DeFiPy ships ~1,140 tests across primitives, tools, twin, packaging, and the MCP server dispatch layer. Run the full suite:
+DeFiPy ships ~1,310 tests across primitives, tools, twin, packaging, and the MCP server dispatch layer. Run the full suite:
 
     pytest python/test/ -v
 
-Expect ~1,104 passed, 24 skipped and 12 expected failures. The expected failures are known differences from the on-chain contract math, listed in [`test_onchain_accuracy.py`](./python/test/primitives/test_onchain_accuracy.py). The skipped tests are the live-RPC suites, gated by the `DEFIPY_LIVE_RPC` environment variable. They run against real mainnet pools and aren't part of the default suite to keep CI deterministic.
+Expect ~1,274 passed, 24 skipped and 12 expected failures. The expected failures are known differences from the on-chain contract math, listed in [`test_onchain_accuracy.py`](./python/test/primitives/test_onchain_accuracy.py). The skipped tests are the live-RPC suites, gated by the `DEFIPY_LIVE_RPC` environment variable. They run against real mainnet pools and aren't part of the default suite to keep CI deterministic.
 
 Run just the primitive suite (no MCP or twin dependencies):
 

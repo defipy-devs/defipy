@@ -189,6 +189,7 @@ class StateTwinBuilder:
             vault = vault,
             symbol = "BPT",
             address = "0xtwin_{}_lp".format(s.pool_id),
+            fee = s.fee,
         )
         lp = factory.deploy(exch_data)
         BJoin().apply(lp, _TWIN_USER, s.pool_shares_init)
@@ -211,6 +212,7 @@ class StateTwinBuilder:
             vault = vault,
             symbol = "CST",
             address = "0xtwin_{}_lp".format(s.pool_id),
+            fee = s.fee,
         )
         lp = factory.deploy(exch_data)
         SJoin().apply(lp, _TWIN_USER, s.A)
