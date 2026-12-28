@@ -4,6 +4,8 @@ with open('README.md') as f:
     long_description = f.read()
 
 setup(name='DeFiPy',
+      # 2.3.1: WithdrawSwap on V3 pays the requested amount across ticks;
+      # requires uniswappy >= 1.7.13.
       # 2.3.0: one clear error for unsupported pool types; live Balancer and
       # Stableswap twins charge the pool's own swap fee. Requires
       # uniswappy >= 1.7.12, balancerpy >= 1.2.0 and stableswappy >= 1.2.0.
@@ -32,7 +34,7 @@ setup(name='DeFiPy',
       # for the Balancer/Curve read ABIs. The LiveProvider read path now
       # covers V2, V3, Balancer, and Stableswap. Phases 1-3 of
       # DEFIPY_V2_2_LIVEPROVIDER_SPEC.md all shipped.
-      version='2.3.0',
+      version='2.3.1',
       description='Python SDK for Agentic DeFi',
       long_description=long_description,
       long_description_content_type="text/markdown",
@@ -92,7 +94,7 @@ setup(name='DeFiPy',
           'termcolor >= 2.4.0',
           'bokeh >= 3.3',
           # DeFiPy protocol packages
-          'uniswappy >= 1.7.12',
+          'uniswappy >= 1.7.13',
           'balancerpy >= 1.2.0',
           'stableswappy >= 1.2.0',
       ],
