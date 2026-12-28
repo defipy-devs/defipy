@@ -10,7 +10,7 @@ and the GitHub releases page.
 
 ---
 
-## [2.3.0] — Unreleased
+## [2.3.0] — 2026-12-28
 
 Every primitive now either returns a correct result for a pool type or raises
 one clear error, and live Balancer and Stableswap twins charge the pool's real
