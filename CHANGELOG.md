@@ -52,6 +52,15 @@ swap fee. Requires `uniswappy >= 1.7.12`, `balancerpy >= 1.2.0` and
 - **README and notebooks** read the RPC URL from `DEFIPY_LIVE_RPC`; they
   contained API keys.
 
+### Known issues
+
+- **Large trades on live V3 pools.** `LiveProvider` reads only the liquidity at
+  the current price and assumes it is the same across the range. Results for
+  trades that would cross ticks in the real pool, such as `CalculateSlippage`
+  and `DetectMEV`, can be wrong. Small trades are not affected.
+- **`WithdrawSwap` on V3** can pay out less than asked when its swap crosses a
+  tick (about 1% less in one test).
+
 ## [2.2.5] — 2026-12-26
 
 Corrects V3 withdrawals, single-token deposits and swaps when liquidity doesn't

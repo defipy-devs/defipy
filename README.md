@@ -102,6 +102,7 @@ Limits within the supported pairs:
 
 * **Balancer and Stableswap** primitives take 2-asset pools. `LiveProvider` can build a 3-coin Stableswap twin, but the primitives reject it with a `ValueError`.
 * **`SimulateStableswapPriceMove`** needs a balanced pool and raises `ValueError` if the pool is already off peg, which most live pools are, at least slightly.
+* **Large trades on live V3 pools:** `LiveProvider` reads only the liquidity at the current price and assumes it is the same across the range. `CalculateSlippage` and `DetectMEV` can be wrong for trades that would cross ticks in the real pool.
 * **Swap fees:** a live twin charges the pool's own fee. Balancer and Stableswap snapshots built without a `fee` use 0.25% and 0.01%.
 * **`CompareProtocols`** reports slippage as `None` for Balancer and Stableswap.
 * **Value units differ:** `SimulatePriceMove` and `AnalyzePosition` report in token0, their Balancer counterparts in token1.
