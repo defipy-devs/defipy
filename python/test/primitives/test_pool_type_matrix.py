@@ -382,12 +382,13 @@ MATRIX = {
 }
 
 
-def assert_unsupported(check, pool):
-    """The pool type is refused with the one shared error."""
+def assert_unsupported(name, check, pool):
+    """Refused with the one shared error, naming the primitive called."""
     with pytest.raises(ValueError) as info:
         check(pool)
     assert type(info.value).__name__ == "UnsupportedPoolTypeError", info.value
-    assert "not supported for this pool type" in str(info.value)
+    assert str(info.value).startswith(
+        name + ": not supported for this pool type")
 
 
 def test_matrix_covers_every_primitive():
@@ -410,4 +411,4 @@ def test_pool_type_matrix(name, kind):
         if kind in supported:
             check(pool)
         else:
-            assert_unsupported(check, pool)
+            assert_unsupported(name, check, pool)
