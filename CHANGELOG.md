@@ -28,6 +28,10 @@ listed under 2.3.0, still applies.
 
 - V3 quotes of LP shares can be wrong for withdrawals large enough that the swap
   crosses a tick: about 7–8% too high in one test that withdrew 60% of a position.
+- **Valuation units are unlabeled.** `SimulatePriceMove` values V2/V3 positions
+  in the first token and `SimulateBalancerPriceMove` in the second, so a 30% drop
+  reads as +19.5% on the V2/V3 mock pools and -16.3% on the Balancer one. Results
+  have no `numeraire` field, so an agent can report a gain in a crash.
 
 ## [2.3.1] — 2026-12-28
 

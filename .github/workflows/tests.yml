@@ -28,4 +28,5 @@ jobs:
           "git+https://github.com/defipy-devs/uniswappy@main"
           "git+https://github.com/defipy-devs/balancerpy@main"
           "git+https://github.com/defipy-devs/stableswappy@main"
+          "git+https://github.com/defipy-devs/web3scout@main"
       - run: python -m pytest python/test -q
