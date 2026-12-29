@@ -10,6 +10,25 @@ and the GitHub releases page.
 
 ---
 
+## [2.3.2] — 2026-12-28
+
+Requires `uniswappy >= 1.7.14`. The limit on large trades in live V3 pools,
+listed under 2.3.0, still applies.
+
+### Fixed
+
+- **`LPQuote.get_amount_from_lp`** charges the pool's fee and price impact once
+  when it quotes the opposing token, which is the default. It charged them twice
+  on V3, and on V2 with `include_fee=True`, so quotes were too low: 15,909
+  instead of 18,976 DAI for a 10% share of a 1,000 ETH / 100,000 DAI pool.
+- **Quoting all of a V3 pool's in-range liquidity** raises a clear `ValueError`
+  instead of `ZeroDivisionError`.
+
+### Known issues
+
+- V3 quotes of LP shares can be wrong for withdrawals large enough that the swap
+  crosses a tick: about 7–8% too high in one test that withdrew 60% of a position.
+
 ## [2.3.1] — 2026-12-28
 
 Requires `uniswappy >= 1.7.13`. The limit on large trades in live V3 pools,
