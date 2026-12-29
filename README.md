@@ -10,6 +10,13 @@ Underneath, DeFiPy is modular by protocol:
 
 For onchain event access and scripting, use [LiveProvider](https://defipy.org/live-provider/) as of v2.1 — it pulls live pool state into the same primitive surface that runs against synthetic recipes. Under the hood it's powered by [Web3Scout](https://github.com/defipy-devs/web3scout); install via the `[chain]` extra (see below). For details on architecture behind [State Twins](https://defipy.org/twin-concept/), see paper [![arXiv](https://img.shields.io/badge/arXiv-2605.11522-b31b1b.svg)](https://arxiv.org/abs/2605.11522) 
 
+## 🆕 What's new in v2.4
+
+* **`ExecuteScript` reports what happened** — `apply()` returns the transactions that a Foundry script sent and the values that it returned. If the script or one of its transactions fails, it raises a `ScriptError`. Failed scripts used to go unnoticed. See the [example](#anvil-install-local-foundry-workflows).
+* **V3 withdrawals** — `LPQuote` quotes what the pool pays for large withdrawals too, where it could quote more than the pool holds. `WithdrawSwap` works for positions with more than one deposit; it failed for many of them.
+
+Code that went on after a failed script now stops with an error. See the [CHANGELOG](./CHANGELOG.md) for each fix and the known issues.
+
 ## 🆕 What's new in v2.3
 
 v2.3 is about correct results: every primitive now either returns a correct result for a pool type or raises one clear error.
@@ -189,6 +196,24 @@ If you're using `ExecuteScript` or `UniswapScriptHelper` against a local [Anvil]
 
 `[book]` and `[chain]` already include everything in `[anvil]`, so users on either of those don't need it separately.
 
+`ExecuteScript` runs a script of a [Foundry](https://getfoundry.sh) project and sends its transactions. It needs Foundry's `forge`, which you install separately. As of v2.4 it tells you what happened:
+
+```python
+from defipy import ExecuteScript, ScriptError
+
+exe = ExecuteScript("path/to/foundry-project")
+try:
+    result = exe.apply("script/DeployPool.s.sol", "http://127.0.0.1:8545")
+    for tx in result.transactions:
+        print(tx.hash, tx.success, tx.contract_name, tx.contract_address)
+    print(result.returns)         # what the script's run function returned
+except ScriptError as e:
+    print(e)                      # forge's own message
+    print(e.result.transactions)  # what it had already sent
+```
+
+A script can fail halfway, and what it has sent by then stays on the chain. Look at `e.result` before you run it again.
+
 ### Source install
 
 To install from source:
@@ -319,11 +344,11 @@ To construct a Uniswap V3 pool directly (outside MockProvider's canonical recipe
 
 ## 🧪 Tests
 
-DeFiPy ships ~1,320 tests across primitives, tools, twin, packaging, and the MCP server dispatch layer. Run the full suite:
+DeFiPy ships ~1,350 tests across primitives, tools, twin, packaging, `ExecuteScript`, and the MCP server dispatch layer. Run the full suite:
 
     pytest python/test/ -v
 
-Expect ~1,298 passed and 24 skipped. The skipped tests are the live-RPC suites, gated by the `DEFIPY_LIVE_RPC` environment variable. They run against real mainnet pools and aren't part of the default suite to keep CI deterministic.
+Expect ~1,328 passed and 24 skipped. The skipped tests are the live-RPC suites, gated by the `DEFIPY_LIVE_RPC` environment variable. They run against real mainnet pools and aren't part of the default suite to keep CI deterministic. Without Foundry, 6 more are skipped: they run scripts with the real `forge` on a local Anvil node.
 
 Run just the primitive suite (no MCP or chain dependencies):
 

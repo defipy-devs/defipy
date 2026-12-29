@@ -10,7 +10,14 @@ and the GitHub releases page.
 
 ---
 
-## [Unreleased]
+## [2.4.0] — 2026-12-29
+
+`ExecuteScript` reports what a script did and raises an error if it failed, and
+V3 quotes of LP shares match what the pool pays. Requires `uniswappy >= 1.7.16`,
+and `web3scout >= 1.0.2` in the `[chain]`, `[book]` and `[agentic]` extras, which
+`pip` before 26.0 can install too. The limit on large trades in live V3 pools,
+listed under 2.3.0, and the unlabeled valuation units, listed under 2.3.2, still
+apply.
 
 ### Added
 
@@ -31,6 +38,16 @@ and the GitHub releases page.
 - **`ExecuteScript.apply`** works with `verbose=True`, which is the default, and
   with `skip_sim=False`. It passed an empty argument for each of them, which made
   `forge` fail with "encode length mismatch".
+- **`LPQuote.get_amount_from_lp` on V3** follows the swap across ticks, so it
+  quotes what the pool pays for a large part of a position too. This was a known
+  issue in 2.3.2. It could quote more than the pool holds: 1,339 ETH for 90% of a
+  position in a pool with 1,000 ETH.
+- **`LPQuote.get_lp_from_amount` on V3** raises a `ValueError` for an amount that
+  the pool can't pay. It returned a number of LP shares that didn't pay it.
+- **`WithdrawSwap` on V3** works for a position with more than one deposit. It
+  failed for 124 of 300 of them in one test, with "OF or UF of UINT128".
+- **`Arbitrage`** no longer takes minutes to reach a price when the amount that it
+  is given is tiny.
 
 ## [2.3.2] — 2026-12-28
 
