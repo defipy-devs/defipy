@@ -10,6 +10,28 @@ and the GitHub releases page.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **`ExecuteScript.apply`** returns a `ScriptResult`. It has the transactions that
+  the script sent, each with its hash, chain, block, gas, contract, and whether it
+  went through, and the values that the script's `run` function returned.
+
+### Changed
+
+- **`ExecuteScript.apply`** raises a `ScriptError` if the script or one of its
+  transactions fails. It ignored this before, so the code after it went on as if
+  the script had worked. A script can fail halfway, so the error's `.result` has
+  the transactions that had been sent by then. API keys in RPC addresses don't
+  appear in the error.
+
+### Fixed
+
+- **`ExecuteScript.apply`** works with `verbose=True`, which is the default, and
+  with `skip_sim=False`. It passed an empty argument for each of them, which made
+  `forge` fail with "encode length mismatch".
+
 ## [2.3.2] — 2026-12-28
 
 Requires `uniswappy >= 1.7.14`. The limit on large trades in live V3 pools,
