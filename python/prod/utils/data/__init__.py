@@ -25,3 +25,6 @@ from .BalancerPositionAnalysis import BalancerPositionAnalysis
 from .StableswapPositionAnalysis import StableswapPositionAnalysis
 from .BalancerPriceMoveScenario import BalancerPriceMoveScenario
 from .StableswapPriceMoveScenario import StableswapPriceMoveScenario
+
+# What a Solidity script did (ExecuteScript)
+from .ScriptResult import ScriptResult, ScriptTransaction
