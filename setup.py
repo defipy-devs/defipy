@@ -4,6 +4,9 @@ with open('README.md') as f:
     long_description = f.read()
 
 setup(name='DeFiPy',
+      # 2.4.0: ExecuteScript raises ScriptError if a script fails, and returns
+      # its transactions. V3 quotes of LP shares follow the swap across ticks;
+      # requires uniswappy >= 1.7.16, and web3scout >= 1.0.2 in the extras.
       # 2.3.2: LPQuote charges the fee and price impact once when quoting LP
       # shares; requires uniswappy >= 1.7.14.
       # 2.3.1: WithdrawSwap on V3 pays the requested amount across ticks;
@@ -36,7 +39,7 @@ setup(name='DeFiPy',
       # for the Balancer/Curve read ABIs. The LiveProvider read path now
       # covers V2, V3, Balancer, and Stableswap. Phases 1-3 of
       # DEFIPY_V2_2_LIVEPROVIDER_SPEC.md all shipped.
-      version='2.3.2',
+      version='2.4.0',
       description='Python SDK for Agentic DeFi',
       long_description=long_description,
       long_description_content_type="text/markdown",
@@ -96,7 +99,7 @@ setup(name='DeFiPy',
           'termcolor >= 2.4.0',
           'bokeh >= 3.3',
           # DeFiPy protocol packages
-          'uniswappy >= 1.7.14',
+          'uniswappy >= 1.7.16',
           'balancerpy >= 1.2.0',
           'stableswappy >= 1.2.0',
       ],
@@ -108,14 +111,14 @@ setup(name='DeFiPy',
           # twin's _rpc.py module per D1 of STATE_TWIN_PHASE_1_EXPANDED.md.
           # web3 declared explicitly to make intent visible (it's a
           # transitive dep via web3scout).
-          'chain': ['web3scout >= 1.0.0', 'web3 >= 6.0, < 7.0'],
+          'chain': ['web3scout >= 1.0.2', 'web3 >= 6.0, < 7.0'],
           # [book]: for readers of 'Hands-On AMMs with Python'.
           #   - web3scout powers the chapter 9 agent examples.
           #   - web3 is needed by ExecuteScript and UniswapScriptHelper,
           #     which some chapters use against a local Anvil node.
           # Same packages as [chain] — kept separate because the intent
           # differs (textbook chapters vs production live-state reads).
-          'book': ['web3scout >= 1.0.0', 'web3 >= 6.0, < 7.0'],
+          'book': ['web3scout >= 1.0.2', 'web3 >= 6.0, < 7.0'],
           # [anvil]: for users running ExecuteScript or UniswapScriptHelper
           # against a local Anvil node WITHOUT needing web3scout's chain
           # event monitoring stack. Lighter install than [book] / [chain].
@@ -133,6 +136,6 @@ setup(name='DeFiPy',
           # systems against live chain state. The canonical install for
           # the "Python SDK for Agentic DeFi" use case. Equivalent to
           # `pip install defipy[chain,mcp]` but spelled with intent.
-          'agentic': ['web3scout >= 1.0.0', 'web3 >= 6.0, < 7.0', 'mcp >= 1.27.0, < 2'],
+          'agentic': ['web3scout >= 1.0.2', 'web3 >= 6.0, < 7.0', 'mcp >= 1.27.0, < 2'],
       },
       zip_safe=False)
