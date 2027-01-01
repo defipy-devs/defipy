@@ -127,7 +127,7 @@ Limits within the supported pairs:
 
 Full primitive catalog with LP-question mappings lives in the [v2 docs](https://defipy.org).
 
-*Legacy event-driven agents (`python/prod/agents/`) are preserved for chapter 9 of* Hands-On AMMs with Python *but are not the go-forward architecture — new agentic behavior composes from primitives running against State Twin twins.*
+*Legacy event-driven agents (`python/prod/agents/`) are preserved for chapter 9 of the first edition of the book but are not the go-forward architecture — new agentic behavior composes from primitives running against State Twin twins.*
 
 ## 📝 Docs
 Visit [**DeFiPy docs**](https://defipy.org) for full documentation. The [LiveProvider page](https://defipy.org/live-provider/) covers chain reads in detail.
