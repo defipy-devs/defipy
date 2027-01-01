@@ -127,7 +127,7 @@ Limits within the supported pairs:
 
 Full primitive catalog with LP-question mappings lives in the [v2 docs](https://defipy.org).
 
-*Legacy event-driven agents (`python/prod/agents/`) are preserved for chapter 9 of* Hands-On AMMs with Python *but are not the go-forward architecture — new agentic behavior composes from primitives running against State Twin twins.*
+*Legacy event-driven agents (`python/prod/agents/`) are preserved for chapter 9 of the first edition of the book but are not the go-forward architecture — new agentic behavior composes from primitives running against State Twin twins.*
 
 ## 📝 Docs
 Visit [**DeFiPy docs**](https://defipy.org) for full documentation. The [LiveProvider page](https://defipy.org/live-provider/) covers chain reads in detail.
@@ -358,6 +358,14 @@ To run the opt-in live-RPC tests, set `DEFIPY_LIVE_RPC` to a mainnet RPC URL:
 
     DEFIPY_LIVE_RPC=https://eth-mainnet.g.alchemy.com/v2/<key> pytest -m live_rpc -v
 
+## 📖 Book
+
+**[DeFiPy v2: Python SDK for Agentic DeFi](https://leanpub.com/defipy)** (Second Edition, January 2027) is the companion book to this package. It works through the AMM math behind DeFiPy, pool simulation, yield and risk, and liquidity trees, then moves on to State Twins, agentic primitives, MCP tools and agents. The examples were run with DeFiPy 2.4.0.
+
+* **Get the book:** [Leanpub](https://leanpub.com/defipy) (PDF)
+* **Free sample:** [table of contents, preface and Chapter 1](https://www.defipy.org/files/defipy-v2-sample.pdf) (PDF)
+* **Notebooks:** [defipy-book](https://github.com/defipy-devs/defipy-book), with the code from every chapter
+
 ## 📄 Citation
 
 If you use DeFiPy in research, please cite the State Twin paper:
@@ -371,6 +379,20 @@ If you use DeFiPy in research, please cite the State Twin paper:
   archivePrefix={arXiv},
   primaryClass={cs.DC},
   doi={10.48550/arXiv.2605.11522}
+}
+```
+
+For the AMM math, simulations or liquidity trees, please cite the book:
+
+```bibtex
+@book{moore2027defipy,
+  title={DeFiPy v2: Python SDK for Agentic DeFi},
+  author={Moore, Ian C.},
+  edition={Second},
+  year={2027},
+  month={January},
+  publisher={Leanpub},
+  url={https://leanpub.com/defipy}
 }
 ```
 
